@@ -14,8 +14,8 @@ using namespace std;
 #define SCR_HEIGHT 600
 
 float vertices[] = {
-  -0.5f, -0.5f, 0.0f,
-   0.2f, -0.5f, 0.0f,
+  -0.5f, -0.5f, 1.0f,
+   0.5f, -0.5f, 0.0f,
    0.0f,  0.5f, 0.0f
 };
 float colors[] = {
@@ -78,17 +78,14 @@ int main()
       glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, 0);
 
       // Swapping buffers and polling events
+
       managers::window::update();
     }
-
-    // Cleanup
-    // -------
-    managers::window::destroy();
-
-    return 0;
-
   } catch (const exc::base::AppError& e) {
     cerr << e.full_info() << endl;
     return -1;
   }
+
+  // Clean-up
+  managers::window::destroy();
 }

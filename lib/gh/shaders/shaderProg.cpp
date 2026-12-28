@@ -1,6 +1,5 @@
 
 #include <map>
-#include <iostream>
 #include <glad/glad.h>
 
 #include <gh/shaders.hpp>
@@ -40,10 +39,6 @@ int ShaderProgram::getAttrLoc(const std::string& name) const {
 int ShaderProgram::getUniLoc(const std::string& name) const {
   return glGetUniformLocation(id, name.c_str());
 }
-
-// void ShaderProgram::destroy() noexcept {
-//   glDeleteProgram(id);
-// }
 
 ShaderProgram::~ShaderProgram() noexcept {
   if (id != 0) {
