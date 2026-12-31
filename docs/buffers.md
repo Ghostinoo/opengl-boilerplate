@@ -50,7 +50,8 @@ update yet (`glNamedBufferSubData`).
 ## `VBO`
 
 ```cpp
-struct Attribute {
+struct Attribute
+{
   std::string name;
   BufferDataType type = BufferDataType::Float;
   int count = 1;              // 1..4
@@ -91,13 +92,15 @@ indices in the demo).
 ## `VAO`
 
 ```cpp
-struct BufferData {
+struct BufferData
+{
   const void* data = nullptr;
   std::size_t size = 0;
   GLenum usage = GL_STATIC_DRAW;
 };
 
-struct VertexBufferConfig {
+struct VertexBufferConfig
+{
   std::vector<VBO::Attribute> attributes;
   BufferData bufferData;
 };

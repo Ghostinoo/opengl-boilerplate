@@ -41,7 +41,7 @@ void managers::window::init(
 
   glfwMakeContextCurrent(window);
 
-  if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
+  if (!gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress))) {
     destroy();
     throw exc::gl::GLADInitializationError("Failed to initialize GLAD");
   }

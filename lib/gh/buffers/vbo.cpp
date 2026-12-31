@@ -9,7 +9,8 @@
 namespace
 {
 
-struct AttributeTypeInfo {
+struct AttributeTypeInfo
+{
   GLenum type;
   std::size_t size;          // bytes per component (packed types handled separately)
   bool integerCapable;       // may use glVertexArrayAttribIFormat when keepAsInteger

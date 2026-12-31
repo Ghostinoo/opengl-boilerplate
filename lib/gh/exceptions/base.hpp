@@ -7,7 +7,8 @@
 namespace exc::base
 {
 
-enum AppErrorCode {
+enum AppErrorCode
+{
   GLFW_INITIALIZATION_FAILED = 0x0000,
   GLFW_ISNT_INITIALIZED = 0x0001,
 
@@ -37,11 +38,18 @@ public:
     std::source_location loc = std::source_location::current()
   )
     : std::runtime_error(message), code(code), location(loc)
-  {}
+  {
+  }
 
-  const std::source_location& getLocation() const noexcept { return location; }
+  const std::source_location& getLocation() const noexcept
+  {
+    return location;
+  }
 
-  AppErrorCode getCode() const noexcept { return code; }
+  AppErrorCode getCode() const noexcept
+  {
+    return code;
+  }
 
   std::string fullInfo() const
   {

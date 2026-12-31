@@ -15,7 +15,8 @@ public:
     const std::string& message,
     std::source_location loc = std::source_location::current()
   ) : base::AppError(message, base::GLFW_INITIALIZATION_FAILED, loc)
-  {}
+  {
+  }
 };
 
 class GLFWNotInitialized : public base::AppError
@@ -25,7 +26,8 @@ public:
     const std::string& message,
     std::source_location loc = std::source_location::current()
   ) : base::AppError(message, base::GLFW_ISNT_INITIALIZED, loc)
-  {}
+  {
+  }
 };
 
 class GLADInitializationError : public base::AppError
@@ -35,7 +37,8 @@ public:
     const std::string& message,
     std::source_location loc = std::source_location::current()
   ) : base::AppError(message, base::GLAD_INITIALIZATION_FAILED, loc)
-  {}
+  {
+  }
 };
 
 } // namespace exc::gl

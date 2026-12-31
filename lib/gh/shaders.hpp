@@ -6,7 +6,8 @@
 
 #include <glad/glad.h>
 
-enum class ShaderType {
+enum class ShaderType
+{
   Vertex = GL_VERTEX_SHADER,
   Fragment = GL_FRAGMENT_SHADER,
   Compute = GL_COMPUTE_SHADER,
@@ -35,7 +36,11 @@ public:
   Shader(Shader&&) noexcept;
   Shader& operator=(Shader&&) noexcept;
 
-  GLuint getID() const noexcept { return id; }
+  GLuint getID() const noexcept
+  {
+    return id;
+  }
+
   void compile();
   void attach(GLuint programID);
 };
@@ -55,7 +60,12 @@ public:
   ShaderProgram& operator=(ShaderProgram&&) noexcept;
 
   void use() const;
-  GLuint getID() const noexcept { return id; }
+
+  GLuint getID() const noexcept
+  {
+    return id;
+  }
+
   GLint getAttributeLocation(const std::string& name) const;
   GLint getUniformLocation(const std::string& name) const;
 };
