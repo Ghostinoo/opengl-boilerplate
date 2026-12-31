@@ -43,6 +43,17 @@ make
 
 Run `./bin/app` from the repository root: shaders are loaded from `shaders/`.
 
+## Examples
+
+```bash
+make examples
+./bin/examples/scene_tour
+./bin/examples/textured_quad
+```
+
+See [examples/README.md](examples/README.md) for controls and what each example
+shows. Run them from the repository root; both need OpenGL 4.6.
+
 ## TODO
 
 - [x] Makefile build setup

@@ -21,6 +21,9 @@ lower-level modules remain available for custom rendering.
 See the limits sections in the module pages for current scene, camera and
 texture limitations. The scene shader does not sample textures yet.
 
+Runnable usage examples live in [examples/README.md](../examples/README.md)
+(build with `make examples`).
+
 ## Quick start (scene layer)
 
 Complete program, matching the demo in `src/main.cpp` in structure:
