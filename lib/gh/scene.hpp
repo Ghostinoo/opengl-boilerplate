@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <string>
 #include <vector>
 
 #include <gh/math.hpp>
@@ -22,6 +23,9 @@ std::shared_ptr<const Mesh> makeBoxMesh(const Vec3& size);
 std::shared_ptr<const Mesh> makeSphereMesh(float radius, int segments = 32);
 std::shared_ptr<const Mesh> makeCylinderMesh(float radius, float height, int segments = 32);
 std::shared_ptr<const Mesh> makePlaneMesh(const Vec3& size);
+
+std::shared_ptr<const Mesh> loadObjMesh(const std::string& path);
+std::shared_ptr<const Mesh> loadStlMesh(const std::string& path);
 
 class DynamicMesh
 {

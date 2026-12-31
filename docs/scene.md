@@ -106,6 +106,53 @@ public:
 - Normals are not recomputed automatically; update the `Vertex::normal` values
   together with the positions.
 
+### Loading meshes (OBJ/STL)
+
+```cpp
+std::shared_ptr<const Mesh> loadObjMesh(const std::string& path);
+std::shared_ptr<const Mesh> loadStlMesh(const std::string& path);
+```
+
+Both loaders read a file and return an immutable indexed triangle `Mesh`; add
+it to a node like any other mesh:
+
+```cpp
+node.add(loadObjMesh("models/robot.obj"), LeafOptions{
+  .color = { 0.8f, 0.8f, 0.8f, 1.0f },
+  .position = { 0.0f, 0.0f, 0.0f }
+});
+```
+
+Missing or unreadable files, malformed data and files without usable triangles
+throw `exc::scene::MeshLoadError` (the message includes the path, and the OBJ
+line for syntax errors).
+
+`loadObjMesh`:
+
+- Supports `v`, `vn` and `f` with corners in `v`, `v/vt`, `v//vn` and
+  `v/vt/vn` form, positive indices and negative (relative) indices.
+- Polygons are fan-triangulated. `vt`, `o`, `g`, `s`, `mtllib`, `usemtl`,
+  comments and unknown directives are ignored.
+- Uses the supplied `vn` normals (normalized); when a corner has no normal (or
+  the normal is zero) it uses the face normal computed from the face polygon
+  (Newell's method), giving flat shading for that face.
+- Does not deduplicate vertices: every triangle corner is written as its own
+  vertex (3 vertices per triangle), so smooth normals still interpolate
+  correctly.
+
+`loadStlMesh`:
+
+- Detects binary STL by its exact size (80-byte header + 4-byte triangle count
+  + 50 bytes per triangle; little-endian decoded portably); anything else is
+  parsed as ASCII STL.
+- Supports ASCII files with one or more solids. Stored facet normals are
+  ignored; each triangle's normal is computed from its vertex winding
+  (right-hand rule). Degenerate zero-area triangles are skipped.
+
+Limits: no UVs, materials, smoothing groups or vertex colors; no unit or axis
+conversion (files are taken as authored; the scene world is Z-up); no support
+for OBJ lines/points; files are loaded fully into memory.
+
 ### Primitives and options
 
 ```cpp
@@ -427,6 +474,7 @@ while (!managers::window::shouldClose()) {
 | Exception | Raised when |
 |---|---|
 | `exc::scene::InvalidSceneArgumentError` | Non-positive primitive dimensions, fewer than 3 segments, null or empty leaf mesh, null `DynamicMesh`, empty/non-triangle/out-of-range `DynamicMesh` geometry, invalid camera perspective arguments, degenerate `lookAt`, invalid controller settings (speed, sensitivity, distance, negative `dt`). |
+| `exc::scene::MeshLoadError` | OBJ/STL file cannot be opened, is malformed, or contains no usable triangles (including degenerate-only STL files). |
 | `exc::shaders::ShaderCreationError` / `ShaderCompilationError` / `ShaderProgramLinkingError` | The scene shaders cannot be loaded, compiled or linked when the renderer is first created. |
 | `exc::shaders::LocationNotFoundInProgramError` | A scene shader is missing an attribute/uniform the renderer expects (should not happen with the shipped `shaders/scene.*`). |
 

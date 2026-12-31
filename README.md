@@ -57,6 +57,7 @@ Run `./bin/app` from the repository root: shaders are loaded from `shaders/`.
 - [x] Camera controllers (free-fly, node-follow, static node-like camera)
 - [x] Window input state (keys, mouse, scroll, cursor capture)
 - [x] Dynamic geometry updates (buffer sub-data)
+- [x] OBJ and STL mesh loaders
 - [ ] A lot of things
 
 ## License

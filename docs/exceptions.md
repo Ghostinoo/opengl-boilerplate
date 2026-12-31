@@ -60,6 +60,7 @@ partially built objects (constructors delete what they created before throwing).
 | `LOCATION_NOT_FOUND_IN_PROGRAM` | `0x0303` | `exc::shaders::LocationNotFoundInProgramError` |
 | `TEXTURE_CREATION_ERROR` | `0x0400` | `exc::textures::TextureCreationError` |
 | `INVALID_SCENE_ARGUMENT` | `0x0500` | `exc::scene::InvalidSceneArgumentError` |
+| `MESH_LOAD_ERROR` | `0x0501` | `exc::scene::MeshLoadError` |
 
 All exception classes take `(const std::string& message, std::source_location
 loc = std::source_location::current())`. Ranges are reserved per domain: GL
@@ -102,6 +103,8 @@ loc = std::source_location::current())`. Ranges are reserved per domain: GL
   segments, a null/empty leaf mesh, invalid camera perspective arguments, or a
   degenerate `Camera::lookAt` (coincident eye/target, up parallel to the view
   direction).
+- `MeshLoadError` — an OBJ/STL file cannot be opened, is malformed, or
+  contains no usable triangles.
 
 ## Adding a new exception
 

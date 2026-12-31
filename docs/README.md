@@ -9,7 +9,7 @@ lower-level modules remain available for custom rendering.
 
 | Page | What it covers |
 |---|---|
-| [Scene](scene.md) | `Scene`, `RigidNode`, `Leaf`, `Mesh`/`DynamicMesh`, primitives, `Camera`, camera controllers, sun lighting |
+| [Scene](scene.md) | `Scene`, `RigidNode`, `Leaf`, `Mesh`/`DynamicMesh`, primitives, OBJ/STL loaders, `Camera`, camera controllers, sun lighting |
 | [Math](math.md) | `Vec2`, `Vec3`, `Vec4`, `Quat`, `Mat4` |
 | [Uniform](uniform.md) | `Uniform` (scalar, vector and matrix uniform setters) |
 | [Shaders](shaders.md) | `Shader`, `ShaderProgram`, `ShaderType` |

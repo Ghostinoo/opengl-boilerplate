@@ -25,7 +25,8 @@ enum AppErrorCode
 
   TEXTURE_CREATION_ERROR = 0x0400,
 
-  INVALID_SCENE_ARGUMENT = 0x0500
+  INVALID_SCENE_ARGUMENT = 0x0500,
+  MESH_LOAD_ERROR = 0x0501
 };
 
 class AppError : public std::runtime_error
