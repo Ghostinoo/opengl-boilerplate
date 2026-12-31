@@ -3,3 +3,4 @@ build/
 bin/
 .cache/
 compile_flags.txt
+.agent/
