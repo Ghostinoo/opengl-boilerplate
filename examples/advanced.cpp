@@ -7,9 +7,13 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 
+#include <gh/buffers.hpp>
 #include <gh/exceptions.hpp>
 #include <gh/helpers/managers.hpp>
+#include <gh/helpers/uniform.hpp>
 #include <gh/scene.hpp>
+#include <gh/shaders.hpp>
+#include <gh/textures.hpp>
 
 namespace
 {
@@ -17,6 +21,15 @@ namespace
 constexpr int WINDOW_WIDTH = 900;
 constexpr int WINDOW_HEIGHT = 650;
 constexpr float PI = 3.14159265358979323846f;
+constexpr float ARM_PIVOT_HEIGHT = 1.2f;
+constexpr float ARM_LENGTH = 1.4f;
+constexpr std::size_t TRAIL_POINTS = 96;
+constexpr float TRAIL_STEP = 0.03f;
+
+constexpr float PANEL_LEFT = 0.74f;
+constexpr float PANEL_RIGHT = 0.94f;
+constexpr float PANEL_BOTTOM = 0.66f;
+constexpr float PANEL_TOP = 0.94f;
 
 enum class CameraMode
 {
@@ -28,11 +41,48 @@ enum class CameraMode
 void printControls()
 {
   std::cout
-    << "Scene tour controls:\n"
+    << "Advanced example controls:\n"
     << "  1: free camera (W/A/S/D, Shift up, Ctrl down, mouse look; captures cursor)\n"
-    << "  2: follow camera (left-drag orbit, scroll wheel zoom)\n"
+    << "  2: follow camera on the arm (left-drag orbit, scroll wheel zoom)\n"
     << "  3: fixed manual camera\n"
-    << "  Esc: quit\n";
+    << "  Esc: quit\n"
+    << "The corner panel is a textured quad drawn with the low-level API.\n";
+}
+
+float armAngle(float elapsed)
+{
+  return 0.7f * std::sin(0.8f * elapsed);
+}
+
+Vec3 armTip(float elapsed)
+{
+  const float angle = armAngle(elapsed);
+  return {
+    ARM_LENGTH * std::cos(angle),
+    ARM_LENGTH * std::sin(angle),
+    ARM_PIVOT_HEIGHT
+  };
+}
+
+std::vector<Vertex> trailVertices(float elapsed)
+{
+  std::vector<Vertex> vertices;
+  vertices.reserve(TRAIL_POINTS);
+  for (std::size_t i = 0; i < TRAIL_POINTS; ++i) {
+    const float offset =
+      static_cast<float>(TRAIL_POINTS - 1 - i) * TRAIL_STEP;
+    vertices.push_back({ armTip(elapsed - offset), { 0.0f, 0.0f, 1.0f } });
+  }
+  return vertices;
+}
+
+std::vector<unsigned int> trailIndices()
+{
+  std::vector<unsigned int> indices(TRAIL_POINTS);
+  for (std::size_t i = 0; i < TRAIL_POINTS; ++i) {
+    indices[i] = static_cast<unsigned int>(i);
+  }
+  return indices;
 }
 
 std::vector<Vertex> dynamicQuad(float length)
@@ -52,7 +102,7 @@ std::vector<Vertex> dynamicQuad(float length)
 int main()
 {
   try {
-    managers::Window window(WINDOW_WIDTH, WINDOW_HEIGHT, "Scene tour", false);
+    managers::Window window(WINDOW_WIDTH, WINDOW_HEIGHT, "Advanced example", false);
     printControls();
 
     Scene scene;
@@ -85,24 +135,30 @@ int main()
     });
     stand.add(Primitive::Cylinder, {
       .color = { 0.32f, 0.35f, 0.38f, 1.0f },
-      .position = { 0.0f, 0.0f, 0.65f },
+      .position = { 0.0f, 0.0f, 0.60f },
       .radius = 0.1f,
       .height = 1.2f
     });
 
     RigidNode& arm = scene.rigid();
-    arm.setPosition({ 0.0f, 0.0f, 1.2f });
+    arm.setPosition({ 0.0f, 0.0f, ARM_PIVOT_HEIGHT });
     arm.add(Primitive::Cylinder, {
       .color = { 0.75f, 0.76f, 0.80f, 1.0f },
-      .position = { 0.7f, 0.0f, 0.0f },
+      .position = { ARM_LENGTH * 0.5f, 0.0f, 0.0f },
       .rotation = Quat::fromAxisAngle({ 0.0f, 1.0f, 0.0f }, PI * 0.5f),
       .radius = 0.06f,
-      .height = 1.4f
+      .height = ARM_LENGTH
     });
-    arm.add(Primitive::Sphere, {
+    RigidNode& wrist = arm.addRigid();
+    wrist.setPosition({ ARM_LENGTH, 0.0f, 0.0f });
+    wrist.add(Primitive::Sphere, {
       .color = { 1.0f, 0.45f, 0.10f, 1.0f },
-      .position = { 1.4f, 0.0f, 0.0f },
       .radius = 0.16f
+    });
+    wrist.add(Primitive::Box, {
+      .color = { 0.30f, 0.80f, 0.95f, 1.0f },
+      .position = { 0.0f, 0.0f, 0.28f },
+      .size = { 0.14f, 0.14f, 0.24f }
     });
 
     RigidNode& props = scene.rigid();
@@ -122,6 +178,14 @@ int main()
     RigidNode& display = scene.rigid();
     display.setPosition({ -2.0f, -1.2f, 0.02f });
     display.add(dynamicMesh, { .color = { 0.20f, 0.80f, 0.60f, 1.0f } });
+
+    auto trailMesh = std::make_shared<DynamicMesh>(
+      trailVertices(0.0f),
+      trailIndices(),
+      DrawMode::LineStrip
+    );
+    RigidNode& trail = scene.rigid();
+    trail.add(trailMesh, { .color = { 0.95f, 0.55f, 0.95f, 1.0f } });
 
     std::vector<Vec3> ringPoints;
     for (int i = 0; i < 64; ++i) {
@@ -163,6 +227,55 @@ int main()
     cloud.add(makePointCloudMesh(cloudPoints), {
       .color = { 1.0f, 0.85f, 0.25f, 1.0f }
     });
+
+    ShaderProgram panelProgram({
+      { ShaderType::Vertex, { "shaders/textured.vert" } },
+      { ShaderType::Fragment, { "shaders/textured.frag" } }
+    });
+    const float panelVertices[] = {
+      PANEL_LEFT, PANEL_BOTTOM, 0.0f, 0.0f, 0.0f,
+      PANEL_RIGHT, PANEL_BOTTOM, 0.0f, 1.0f, 0.0f,
+      PANEL_RIGHT, PANEL_TOP, 0.0f, 1.0f, 1.0f,
+      PANEL_LEFT, PANEL_TOP, 0.0f, 0.0f, 1.0f
+    };
+    const unsigned int panelIndices[] = { 0, 1, 2, 0, 2, 3 };
+    const std::vector<VAO::VertexBufferConfig> panelVboConfigs = {
+      {
+        .attributes = {
+          { "aPos", BufferDataType::Float, 3 },
+          { "aUV", BufferDataType::Float, 2 }
+        },
+        .bufferData = {
+          panelVertices, sizeof(panelVertices), BufferUsage::StaticDraw
+        }
+      }
+    };
+    const VAO::BufferData panelEboConfig = {
+      panelIndices, sizeof(panelIndices), BufferUsage::StaticDraw
+    };
+    VAO panelVao(panelProgram, panelVboConfigs, panelEboConfig);
+
+    const std::vector<unsigned char> pixels = {
+      28, 32, 42, 255,   44, 50, 64, 255,   28, 32, 42, 255,   44, 50, 64, 255,
+      44, 50, 64, 255,   28, 32, 42, 255,   44, 50, 64, 255,   28, 32, 42, 255,
+      28, 32, 42, 255,   44, 50, 64, 255,   28, 32, 42, 255,   44, 50, 64, 255,
+      44, 50, 64, 255,   28, 32, 42, 255,   44, 50, 64, 255,   28, 32, 42, 255
+    };
+    Texture panelTexture(4, 4, TextureFormat::Rgba8, pixels.data());
+    const std::vector<unsigned char> highlight = {
+      255, 190, 60, 255,   255, 190, 60, 255,
+      60, 140, 255, 255,   60, 140, 255, 255
+    };
+    panelTexture.uploadRegion(highlight.data(), 1, 1, 2, 2);
+    panelTexture.setWrapping(
+      TextureWrapping::ClampToEdge,
+      TextureWrapping::ClampToEdge
+    );
+    panelTexture.setFiltering(TextureFilter::Linear, TextureFilter::Linear);
+    panelTexture.generateMipmaps();
+
+    Uniform panelSampler("uTexture", panelProgram);
+    panelSampler.set(0);
 
     FollowCameraController followCamera(arm, 5.0f);
     FreeCameraController freeCamera;
@@ -210,8 +323,12 @@ int main()
       previousThree = three;
 
       arm.setRotation(
-        Quat::fromAxisAngle({ 0.0f, 0.0f, 1.0f }, 0.7f * std::sin(0.8f * elapsed))
+        Quat::fromAxisAngle({ 0.0f, 0.0f, 1.0f }, armAngle(elapsed))
       );
+      wrist.setRotation(
+        Quat::fromAxisAngle({ 1.0f, 0.0f, 0.0f }, 0.9f * std::sin(1.7f * elapsed))
+      );
+      trailMesh->setVertices(trailVertices(elapsed));
       dynamicMesh->setVertices(
         dynamicQuad(0.6f + 0.4f * std::sin(2.0f * elapsed))
       );
@@ -223,6 +340,14 @@ int main()
       }
 
       scene.draw(camera);
+
+      glDisable(GL_DEPTH_TEST);
+      panelProgram.use();
+      panelVao.bind();
+      panelTexture.bind(0);
+      glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr);
+      glEnable(GL_DEPTH_TEST);
+
       window.update();
     }
 

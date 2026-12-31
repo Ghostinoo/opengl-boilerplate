@@ -1,6 +1,7 @@
 # Examples
 
-Runnable API examples. Build them from the repository root with:
+Two runnable examples, one minimal and one full API tour. Build them from the
+repository root with:
 
 ```bash
 make examples
@@ -10,50 +11,59 @@ Then run from the repository root (shaders and assets are loaded by relative
 path):
 
 ```bash
-./bin/examples/scene_tour
-./bin/examples/textured_quad
+./bin/examples/simple
+./bin/examples/advanced
 ```
 
-Both need an OpenGL 4.6 capable GPU/drivers. `make` (without `examples`) still
-builds only the main demo `./bin/app`; `make clean` removes the example
-binaries too.
+Both need an OpenGL 4.6 capable GPU/drivers and run with vsync enabled (the
+window default). `make` (without `examples`) still builds only the main demo
+`./bin/app`; `make clean` removes the example binaries too. Errors are printed
+with their source location through `exc::base::AppError::fullInfo()`.
 
-## `scene_tour`
+## `simple`
 
-Shows the high-level scene layer:
+The smallest complete scene-layer program (~80 lines). Start here.
 
-- RAII `managers::Window` setup (default vsync, error/debug reporting) and
-  clean shutdown;
-- `Scene` background/sun/ambient settings, `Camera` perspective and `lookAt`;
-- a rigid-node hierarchy: ground plane, stand, a rotating arm with a sphere at
-  its tip, loaded OBJ (`examples/assets/cube.obj`) and STL
-  (`examples/assets/tetra.stl`) props, and a `DynamicMesh` quad whose vertices
-  change every frame;
-- line/point primitives: a closed ground ring (`makeLineMesh`), colored
-  coordinate axes (`makeLineSegmentsMesh`) and a point cloud
-  (`makePointCloudMesh`);
-- all three camera modes, switched at runtime:
+- `managers::Window` (RAII), `Scene`, `Camera` perspective + `lookAt`.
+- A ground plane and a two-node pendulum: a rigid node holding a rod cylinder
+  and a bob sphere.
+- A per-frame simulation step (`std::chrono` + sine) mapped to
+  `pendulum.setRotation(Quat::fromAxisAngle(...))`, then `scene.draw(camera)`
+  and `window.update()`.
+- Fixed manual camera; `Esc` quits.
+
+It intentionally uses no controllers, loaders, dynamic meshes or textures.
+
+## `advanced`
+
+The full tour, combining the high-level scene layer and the low-level API.
+
+- **Scene and lighting**: background, sun direction/colour and ambient
+  settings; ground plane, stand, and a nested rigid-node hierarchy — an arm
+  pivot node holding the cylinder rod, with a child wrist node at the tip
+  carrying the bob sphere and a small tool box that rotates on its own.
+- **Loaded meshes**: `loadObjMesh("examples/assets/cube.obj")` and
+  `loadStlMesh("examples/assets/tetra.stl")` attached as ordinary leaves.
+- **Dynamic geometry**: a `DynamicMesh` ground quad whose width changes every
+  frame, and a dynamic `LineStrip` trail following the arm tip.
+- **Lines and points**: a closed ground ring (`makeLineMesh`), coloured
+  coordinate axes (`makeLineSegmentsMesh`), and a 3D point cloud
+  (`makePointCloudMesh`).
+- **Camera modes**, switched at runtime:
   - `1` — free camera: `W`/`A`/`S`/`D`, `Shift` up, `Ctrl` down, mouse look;
-    the cursor is captured while in this mode;
+    the cursor is captured in this mode;
   - `2` — follow camera on the arm node: left-drag orbits (drag down raises the
     camera), scroll wheel zooms;
-  - `3` — fixed manual camera (`lookAt` pose);
-  - `Esc` quits.
+  - `3` — fixed manual camera (`lookAt`);
+  - `Esc` quits (always, without replacing the key handling).
+- **Low-level path and textures**: a small textured panel in the top-right
+  corner drawn after the scene with `ShaderProgram`
+  (`shaders/textured.vert`/`shaders/textured.frag`), an interleaved `VBO`
+  (`aPos` + `aUV`), `EBO`, `VAO`, `Texture` (RGBA8 pixels, `uploadRegion`,
+  wrapping/filtering, mipmaps) and a sampler `Uniform`. Depth testing is
+  disabled around the overlay and re-enabled afterwards.
 
-The camera mode is printed to stdout when it changes. The example computes
-`dt` with `std::chrono::steady_clock` and passes it to the free-camera
-controller.
-
-## `textured_quad`
-
-Shows the low-level path and the texture module:
-
-- `ShaderProgram` with `shaders/textured.vert` / `shaders/textured.frag`;
-- one interleaved VBO (`aPos` + `aUV`), EBO and `VAO`;
-- `Texture` from raw RGBA8 pixels, `uploadRegion` to replace a 2x2 block,
-  `setWrapping`, `setFiltering`, `generateMipmaps`, `bind(0)`;
-- `Uniform` setting the sampler uniform to texture unit 0;
-- plain `glClear`/`glDrawElements` render loop.
-
-The scene layer does not sample textures yet; this example is the reference for
-using `Texture` with custom shaders until textured scene materials exist.
+The camera mode is printed to stdout when it changes; controls are printed at
+startup. `dt` comes from `std::chrono::steady_clock`; stale cursor/scroll
+deltas are discarded when switching camera modes. The textured panel is
+clip-space geometry independent of the scene camera.

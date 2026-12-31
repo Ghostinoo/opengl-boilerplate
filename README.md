@@ -64,12 +64,15 @@ Run `./bin/app` from the repository root: shaders are loaded from `shaders/`.
 
 ```bash
 make examples
-./bin/examples/scene_tour
-./bin/examples/textured_quad
+./bin/examples/simple
+./bin/examples/advanced
 ```
 
-See [examples/README.md](examples/README.md) for controls and what each example
-shows. Run them from the repository root; both need OpenGL 4.6.
+`simple` is the minimal scene-layer program to start from; `advanced` is the
+full tour (scene graph, loaders, dynamic geometry, lines/points, camera modes
+and a textured low-level overlay). See [examples/README.md](examples/README.md)
+for controls and what each example shows. Run them from the repository root;
+both need OpenGL 4.6.
 
 ## TODO
 
@@ -87,6 +90,7 @@ shows. Run them from the repository root; both need OpenGL 4.6.
 - [x] Dynamic geometry updates (buffer sub-data)
 - [x] OBJ and STL mesh loaders
 - [x] Line and point primitives
+- [x] Simple and advanced API examples
 - [x] RAII window, default vsync and multiple key callbacks
 - [x] GLFW error reporting and debug-build GL debug output
 - [ ] Textured materials in the scene layer
