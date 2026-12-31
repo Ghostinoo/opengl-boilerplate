@@ -73,7 +73,7 @@ Procedural factories validate their arguments and throw
 | `makePlaneMesh(const Vec3& size)` | Rectangle in the local XY plane at z = 0, dimensions `size.x` by `size.y`, normal +Z (single-sided). |
 | `makeLineMesh(const std::vector<Vec3>& points, bool closed = false)` | Polyline through `points` (at least 2); open (`LineStrip`) or closed (`LineLoop`). |
 | `makeLineSegmentsMesh(const std::vector<Vec3>& points)` | Independent line segments; `points` are endpoint pairs (even count, at least 2); `Lines`. |
-| `makePointCloudMesh(const std::vector<Vec3>& points)` | Points cloud (at least 1 point); `Points`. |
+| `makePointCloudMesh(const std::vector<Vec3>& points)` | Point cloud (at least 1 point); `Points`. |
 
 The Box/Sphere/Cylinder/Plane factories produce closed indexed triangle meshes
 with unit-length outward normals (sphere poles contain degenerate triangles at
@@ -428,11 +428,11 @@ public:
 
 Node-follow camera. The camera lives in the target node's frame: it orbits the
 node's origin, with its local up equal to the target frame's +Z, and follows
-every translation/rotation of the node. `update(camera, window)` consumes the frame's
-input from `window`, recomputes the camera pose from the target's current world
-matrix and leaves the camera's projection unchanged. Call it after updating
-node transforms and before drawing. The target node must outlive the
-controller.
+every translation/rotation of the node. `update(camera, window)` consumes the
+frame's input from `window`, recomputes the camera pose from the target's
+current world matrix and leaves the camera's projection unchanged. Call it
+after updating node transforms and before drawing. The target node must
+outlive the controller.
 
 - Scroll wheel zooms: `distance *= 0.9^scroll`, clamped to [0.1, 1000].
 - Dragging with the left mouse button (only while the cursor is not captured)
@@ -448,6 +448,7 @@ controller.
 ## Example
 
 ```cpp
+#include <chrono>
 #include <cmath>
 #include <gh/helpers/managers.hpp>
 #include <gh/scene.hpp>
@@ -478,28 +479,37 @@ ground.add(Primitive::Plane, {
   .size = { 8.0f, 8.0f, 1.0f }
 });
 
+const auto startTime = std::chrono::steady_clock::now();
 while (!window.shouldClose()) {
+  const float elapsed = std::chrono::duration<float>(
+    std::chrono::steady_clock::now() - startTime
+  ).count();
+  const float angle = 0.5f * std::sin(elapsed);
   pendulum.setRotation(Quat::fromAxisAngle({ 0.0f, 1.0f, 0.0f }, angle));
   scene.draw(camera);
   window.update();
 }
 ```
 
-This is the demo in `src/main.cpp` (the angle comes from a sine wave there).
+See [examples/simple.cpp](../examples/simple.cpp) for the complete runnable
+version; `src/main.cpp` follows the same structure.
 
 ### Camera controllers example
 
 ```cpp
+// Continuing from the example above (window, scene, camera, pendulum, startTime).
 // Free-fly camera:
 FreeCameraController freeCamera;
 window.setCursorCaptured(true);
 camera.setPosition({ 0.0f, -4.0f, 2.0f });
 
-double previousTime = glfwGetTime();
+const auto startTime = std::chrono::steady_clock::now();
+auto previousTime = startTime;
 while (!window.shouldClose()) {
-  const double now = glfwGetTime();
-  freeCamera.update(camera, window, static_cast<float>(now - previousTime));
+  const auto now = std::chrono::steady_clock::now();
+  const float dt = std::chrono::duration<float>(now - previousTime).count();
   previousTime = now;
+  freeCamera.update(camera, window, dt);
 
   scene.draw(camera);
   window.update();
@@ -508,6 +518,10 @@ while (!window.shouldClose()) {
 // Node-follow camera on the pendulum node:
 FollowCameraController follow(pendulum, 4.0f);
 while (!window.shouldClose()) {
+  const float elapsed = std::chrono::duration<float>(
+    std::chrono::steady_clock::now() - startTime
+  ).count();
+  const float angle = 0.5f * std::sin(elapsed);
   pendulum.setRotation(Quat::fromAxisAngle({ 0.0f, 1.0f, 0.0f }, angle));
   follow.update(camera, window);
   scene.draw(camera);

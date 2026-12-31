@@ -63,8 +63,8 @@ public:
   moved-from object must not be used for window operations.
 - Exceptions after construction no longer leak the window: stack unwinding
   destroys it.
-- The global `getGLFWWindow()` handle is available for direct GLFW calls. All
-  calls must stay on the thread that created the window.
+- The `getGLFWWindow()` escape hatch exposes the raw `GLFWwindow*` for direct
+  GLFW calls. All calls must stay on the thread that created the window.
 
 ## Window and frame functions
 

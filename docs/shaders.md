@@ -83,7 +83,9 @@ Notes:
   resolve.
 - Declare attribute locations explicitly in GLSL (`layout(location = N) in ...`);
   `VBO` still looks attributes up by name, so the names must match.
-- Call `use()` before drawing and before setting any uniform.
+- Call `use()` before drawing. `Uniform::set` uses program-uniform DSA
+  (`glProgramUniform*`), so setting a uniform does not require the program to
+  be current (see [Uniform](uniform.md)).
 - The program constructor requires a current context; create it after
   `managers::Window` and destroy it before the window.
 

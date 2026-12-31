@@ -26,9 +26,11 @@ Runnable usage examples live in [examples/README.md](../examples/README.md)
 
 ## Quick start (scene layer)
 
-Complete program, matching the demo in `src/main.cpp` in structure:
+Complete minimal program (the runnable version is
+[examples/simple.cpp](../examples/simple.cpp)):
 
 ```cpp
+#include <chrono>
 #include <cmath>
 #include <iostream>
 
@@ -66,8 +68,12 @@ int main()
       .size = { 8.0f, 8.0f, 1.0f }
     });
 
+    const auto startTime = std::chrono::steady_clock::now();
     while (!window.shouldClose()) {
-      const float angle = 0.5f * static_cast<float>(std::sin(glfwGetTime()));
+      const float elapsed = std::chrono::duration<float>(
+        std::chrono::steady_clock::now() - startTime
+      ).count();
+      const float angle = 0.5f * std::sin(elapsed);
       pendulum.setRotation(Quat::fromAxisAngle({ 0.0f, 1.0f, 0.0f }, angle));
 
       scene.draw(camera);

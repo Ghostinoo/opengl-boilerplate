@@ -207,5 +207,5 @@ All derive from `exc::base::AppError`; see [Exceptions](exceptions.md).
   offsets.
 - `uploadData` reallocates each time; use `updateData` for partial in-place
   writes.
-- No texture coordinates used yet (`normalized`/integer formats exist for
-  custom shaders).
+- The scene layer has no UVs yet, but VBO attributes are arbitrary; see
+  `examples/advanced.cpp` for an `aUV` attribute on an interleaved VBO.

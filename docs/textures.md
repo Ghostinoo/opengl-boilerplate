@@ -105,7 +105,9 @@ caller.
 
 ### Using it with a shader
 
-The scene layer does not sample textures yet; use the low-level shader API:
+The scene layer does not sample textures yet; use the low-level shader API
+([examples/advanced.cpp](../examples/advanced.cpp) draws a textured panel this
+way):
 
 ```glsl
 // fragment shader
