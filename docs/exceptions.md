@@ -58,10 +58,12 @@ partially built objects (constructors delete what they created before throwing).
 | `SHADER_PROGRAM_LINKING_ERROR` | `0x0302` | `exc::shaders::ShaderProgramLinkingError` |
 | `LOCATION_NOT_FOUND_IN_PROGRAM` | `0x0303` | `exc::shaders::LocationNotFoundInProgramError` |
 | `TEXTURE_CREATION_ERROR` | `0x0400` | `exc::textures::TextureCreationError` |
+| `INVALID_SCENE_ARGUMENT` | `0x0500` | `exc::scene::InvalidSceneArgumentError` |
 
 All exception classes take `(const std::string& message, std::source_location
 loc = std::source_location::current())`. Ranges are reserved per domain: GL
-`0x00xx`, buffers `0x02xx`, shaders `0x03xx`, textures `0x04xx`.
+`0x00xx`, buffers `0x02xx`, shaders `0x03xx`, textures `0x04xx`, scene
+`0x05xx`.
 
 ### `exc::gl` — `<gh/exceptions/gl.hpp>`
 
@@ -90,6 +92,13 @@ loc = std::source_location::current())`. Ranges are reserved per domain: GL
 ### `exc::textures` — `<gh/exceptions/textures.hpp>`
 
 - `TextureCreationError` — reserved for the texture module (not used yet).
+
+### `exc::scene` — `<gh/exceptions/scene.hpp>`
+
+- `InvalidSceneArgumentError` — non-positive primitive dimensions or too few
+  segments, a null/empty leaf mesh, invalid camera perspective arguments, or a
+  degenerate `Camera::lookAt` (coincident eye/target, up parallel to the view
+  direction).
 
 ## Adding a new exception
 

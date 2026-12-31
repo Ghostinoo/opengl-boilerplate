@@ -53,6 +53,7 @@ struct Quat { float x = 0; float y = 0; float z = 0; float w = 1; };
 |---|---|
 | `Quat::fromAxisAngle(const Vec3& axis, float radians)` | Rotation about `axis` (normalized internally). |
 | `Quat::fromEuler(const Vec3& eulerRadians)` | Roll/pitch/yaw rotation, order described above. |
+| `Quat::fromRotationMatrix(const Mat4& matrix)` | Extracts the rotation part (upper-left 3x3, assumed pure rotation); translation is ignored. |
 | `Quat normalize(const Quat& q)` | Unit quaternion (identity for a zero quaternion). |
 | `Quat operator*(const Quat& a, const Quat& b)` | Composition; `b` is applied first. |
 | `Vec3 rotate(const Quat& q, const Vec3& v)` | Rotates `v` by `q`. |

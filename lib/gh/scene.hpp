@@ -1,0 +1,180 @@
+#pragma once
+
+#include <memory>
+#include <vector>
+
+#include <gh/math.hpp>
+
+struct Vertex
+{
+  Vec3 position;
+  Vec3 normal;
+};
+
+struct Mesh
+{
+  std::vector<Vertex> vertices;
+  std::vector<unsigned int> indices;
+};
+
+std::shared_ptr<const Mesh> makeBoxMesh(const Vec3& size);
+std::shared_ptr<const Mesh> makeSphereMesh(float radius, int segments = 32);
+std::shared_ptr<const Mesh> makeCylinderMesh(float radius, float height, int segments = 32);
+std::shared_ptr<const Mesh> makePlaneMesh(const Vec3& size);
+
+enum class Primitive
+{
+  Box,
+  Sphere,
+  Cylinder,
+  Plane
+};
+
+struct LeafOptions
+{
+  Vec4 color = { 0.8f, 0.8f, 0.8f, 1.0f };
+  Vec3 position = { 0.0f, 0.0f, 0.0f };
+  Quat rotation{};
+};
+
+struct PrimitiveOptions
+{
+  Vec4 color = { 0.8f, 0.8f, 0.8f, 1.0f };
+  Vec3 position = { 0.0f, 0.0f, 0.0f };
+  Quat rotation{};
+  float radius = 0.5f;
+  float height = 1.0f;
+  Vec3 size = { 1.0f, 1.0f, 1.0f };
+  int segments = 32;
+};
+
+class RigidNode;
+
+class Leaf
+{
+private:
+  RigidNode* parent = nullptr;
+  std::shared_ptr<const Mesh> mesh;
+  Vec4 color = { 0.8f, 0.8f, 0.8f, 1.0f };
+  Vec3 localPosition{};
+  Quat localRotation{};
+
+  Leaf(
+    std::shared_ptr<const Mesh> meshData,
+    const LeafOptions& options,
+    RigidNode* parentNode
+  );
+  friend class RigidNode;
+
+public:
+  Leaf(const Leaf&) = delete;
+  Leaf& operator=(const Leaf&) = delete;
+  Leaf(Leaf&&) = delete;
+  Leaf& operator=(Leaf&&) = delete;
+
+  void setColor(const Vec4& newColor);
+  void setPosition(const Vec3& newPosition);
+  void setRotation(const Quat& newRotation);
+  void setRotation(const Vec3& eulerRadians);
+  void setRotation(const Mat4& rotationMatrix);
+
+  const Vec4& getColor() const;
+  const std::shared_ptr<const Mesh>& getMesh() const;
+  Mat4 getWorldMatrix() const;
+};
+
+class RigidNode
+{
+private:
+  RigidNode* parent = nullptr;
+  Vec3 localPosition{};
+  Quat localRotation{};
+  std::vector<std::unique_ptr<RigidNode>> children;
+  std::vector<std::unique_ptr<Leaf>> leaves;
+
+  explicit RigidNode(RigidNode* parentNode);
+  friend class Scene;
+
+public:
+  RigidNode(const RigidNode&) = delete;
+  RigidNode& operator=(const RigidNode&) = delete;
+  RigidNode(RigidNode&&) = delete;
+  RigidNode& operator=(RigidNode&&) = delete;
+  ~RigidNode() noexcept;
+
+  RigidNode& addRigid();
+  Leaf& add(Primitive primitive, const PrimitiveOptions& options);
+  Leaf& add(std::shared_ptr<const Mesh> meshData, const LeafOptions& options);
+
+  void setPosition(const Vec3& newPosition);
+  void setRotation(const Quat& newRotation);
+  void setRotation(const Vec3& eulerRadians);
+  void setRotation(const Mat4& rotationMatrix);
+
+  Mat4 getWorldMatrix() const;
+  const std::vector<std::unique_ptr<RigidNode>>& getChildren() const;
+  const std::vector<std::unique_ptr<Leaf>>& getLeaves() const;
+};
+
+class Camera
+{
+private:
+  Mat4 view{};
+  Mat4 projection{};
+  float fovY = 1.04719755f;
+  float aspect = 4.0f / 3.0f;
+  float nearPlane = 0.1f;
+  float farPlane = 100.0f;
+
+  void updateProjection();
+
+public:
+  Camera();
+
+  void setPerspective(
+    float newFovY,
+    float newAspect,
+    float newNearPlane,
+    float newFarPlane
+  );
+  void setAspect(float newAspect);
+  void lookAt(
+    const Vec3& eye,
+    const Vec3& target,
+    const Vec3& up = { 0.0f, 0.0f, 1.0f }
+  );
+  void setView(const Mat4& newView);
+
+  const Mat4& getView() const;
+  const Mat4& getProjection() const;
+  Mat4 getViewProjection() const;
+};
+
+class Scene
+{
+private:
+  class Renderer;
+
+  std::vector<std::unique_ptr<RigidNode>> roots;
+  std::unique_ptr<Renderer> renderer;
+  Vec4 backgroundColor = { 0.10f, 0.12f, 0.15f, 1.0f };
+  Vec3 sunDirection = { 0.4f, -0.6f, 0.8f };
+  Vec3 sunColor = { 1.0f, 1.0f, 1.0f };
+  Vec3 ambient = { 0.2f, 0.2f, 0.2f };
+
+public:
+  Scene();
+  ~Scene() noexcept;
+  Scene(const Scene&) = delete;
+  Scene& operator=(const Scene&) = delete;
+  Scene(Scene&& other) noexcept;
+  Scene& operator=(Scene&& other) noexcept;
+
+  RigidNode& rigid();
+  void draw(const Camera& camera);
+
+  void setBackgroundColor(const Vec4& newColor);
+  void setSunDirection(const Vec3& direction);
+  void setSunColor(const Vec3& newColor);
+  void setAmbient(const Vec3& newAmbient);
+};

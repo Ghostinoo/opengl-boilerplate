@@ -6,8 +6,9 @@
 ![Build](https://img.shields.io/badge/build-Makefile-yellow)
 
 A small, evolving OpenGL boilerplate for quickly drawing automation projects
-(e.g. robots). It bundles a custom helper library (`gh`) with basic
-abstractions for shaders, buffers and window management.
+(e.g. robots). It bundles a custom helper library (`gh`) with math, a scene
+layer (rigid nodes, geometry leaves, primitives, a manual camera and basic sun
+lighting) and lower-level helpers for shaders, buffers and window management.
 
 > **Status:** Early development. APIs and structure may change. Not ready for production use.
 
@@ -15,9 +16,11 @@ abstractions for shaders, buffers and window management.
 
 This project is a rendering layer: the application computes its state and
 draws it with the helpers here. The simulation model and its time step stay in
-application code. The library currently provides window/context setup, GLSL
-shader loading, buffer/VAO creation and an exception hierarchy. A scene layer
-(rigid-node transforms, primitives, cameras, basic lighting) is planned.
+application code. The library provides window/context setup, GLSL shader
+loading, buffer/VAO creation, math, the scene layer and an exception hierarchy.
+The scene layer covers rigid-node transforms, procedural primitives
+(box/sphere/cylinder/plane), one directional sun plus ambient light and a
+manual camera. Camera controllers and textures are still to come.
 
 ## Requirements
 
@@ -50,7 +53,8 @@ Run `./bin/app` from the repository root: shaders are loaded from `shaders/`.
 - [x] Math helpers (vectors, quaternions, matrices)
 - [x] Uniform handling
 - [ ] Basic textures handling
-- [ ] Scene layer (transforms, primitives, cameras, lighting)
+- [x] Scene layer basics (rigid nodes, primitives, sun lighting, manual camera)
+- [ ] Camera controllers (free-fly, node-follow, static node-like camera)
 - [ ] A lot of things
 
 ## License

@@ -58,6 +58,8 @@ Vec4& operator+=(Vec4& lhs, const Vec4& rhs);
 Vec4& operator-=(Vec4& lhs, const Vec4& rhs);
 Vec4& operator*=(Vec4& lhs, float scalar);
 
+struct Mat4;
+
 struct Quat
 {
   float x = 0.0f;
@@ -68,6 +70,7 @@ struct Quat
   // Euler order: roll about X, pitch about Y, yaw about Z, all in radians.
   static Quat fromAxisAngle(const Vec3& axis, float radians);
   static Quat fromEuler(const Vec3& eulerRadians);
+  static Quat fromRotationMatrix(const Mat4& matrix);
 };
 
 Quat operator*(const Quat& a, const Quat& b);

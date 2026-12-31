@@ -56,3 +56,45 @@ Quat Quat::fromEuler(const Vec3& eulerRadians)
   const Quat yaw = Quat::fromAxisAngle({ 0.0f, 0.0f, 1.0f }, eulerRadians.z);
   return yaw * pitch * roll;
 }
+
+Quat Quat::fromRotationMatrix(const Mat4& matrix)
+{
+  const float m00 = matrix.elements[0];
+  const float m10 = matrix.elements[1];
+  const float m20 = matrix.elements[2];
+  const float m01 = matrix.elements[4];
+  const float m11 = matrix.elements[5];
+  const float m21 = matrix.elements[6];
+  const float m02 = matrix.elements[8];
+  const float m12 = matrix.elements[9];
+  const float m22 = matrix.elements[10];
+  const float trace = m00 + m11 + m22;
+
+  Quat result;
+  if (trace > 0.0f) {
+    const float s = std::sqrt(trace + 1.0f) * 2.0f;
+    result.w = 0.25f * s;
+    result.x = (m21 - m12) / s;
+    result.y = (m02 - m20) / s;
+    result.z = (m10 - m01) / s;
+  } else if (m00 > m11 && m00 > m22) {
+    const float s = std::sqrt(1.0f + m00 - m11 - m22) * 2.0f;
+    result.w = (m21 - m12) / s;
+    result.x = 0.25f * s;
+    result.y = (m01 + m10) / s;
+    result.z = (m02 + m20) / s;
+  } else if (m11 > m22) {
+    const float s = std::sqrt(1.0f + m11 - m00 - m22) * 2.0f;
+    result.w = (m02 - m20) / s;
+    result.x = (m01 + m10) / s;
+    result.y = 0.25f * s;
+    result.z = (m12 + m21) / s;
+  } else {
+    const float s = std::sqrt(1.0f + m22 - m00 - m11) * 2.0f;
+    result.w = (m10 - m01) / s;
+    result.x = (m02 + m20) / s;
+    result.y = (m12 + m21) / s;
+    result.z = 0.25f * s;
+  }
+  return normalize(result);
+}

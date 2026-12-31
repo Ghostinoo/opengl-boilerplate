@@ -1,57 +1,73 @@
 # API documentation
 
-The `gh` helper library wraps the low-level OpenGL work used by the
-boilerplate. Your application owns the simulation state and the render loop;
-these helpers own the GL objects.
+The `gh` helper library wraps the OpenGL work used by the boilerplate. Your
+application owns the simulation state and the render loop; these helpers own
+the GL objects. The scene layer is the quickest way to draw a simulation; the
+lower-level modules remain available for custom rendering.
 
 ## Modules
 
 | Page | What it covers |
 |---|---|
+| [Scene](scene.md) | `Scene`, `RigidNode`, `Leaf`, `Mesh`, primitives, `Camera`, sun lighting |
+| [Math](math.md) | `Vec2`, `Vec3`, `Vec4`, `Quat`, `Mat4` |
+| [Uniform](uniform.md) | `Uniform` (scalar, vector and matrix uniform setters) |
 | [Shaders](shaders.md) | `Shader`, `ShaderProgram`, `ShaderType` |
 | [Buffers and VAOs](buffers.md) | `BaseBuffer`, `VBO`, `EBO`, `VAO`, `BufferDataType` |
 | [Window](managers.md) | `managers::window` (GLFW window and GL context) |
-| [Math](math.md) | `Vec2`, `Vec3`, `Vec4`, `Quat`, `Mat4` |
-| [Uniform](uniform.md) | `Uniform` (scalar, vector and matrix uniform setters) |
 | [Exceptions](exceptions.md) | `AppError`, error codes and domain exceptions |
 
-Not implemented yet (do not use): `Texture` is an empty placeholder. The
-planned scene layer (rigid nodes, primitives, cameras, lighting) is not part of
-this API yet.
+Not implemented yet (do not use): `Texture` is an empty placeholder. Camera
+controllers (free-fly, node-follow) are not implemented; the camera is manual
+for now. See the limits sections in the module pages.
 
-## Quick start
+## Quick start (scene layer)
 
-Required order for a typical program, abridged from `src/main.cpp` (the
-`vboConfigs`/`eboConfig` descriptor tables are defined there):
+Complete program, matching the demo in `src/main.cpp` in structure:
 
 ```cpp
+#include <cmath>
 #include <iostream>
 
-#include <gh/buffers.hpp>
 #include <gh/exceptions.hpp>
 #include <gh/helpers/managers.hpp>
-#include <gh/shaders.hpp>
+#include <gh/scene.hpp>
 
 int main()
 {
   try {
-    managers::window::init(800, 600, "My window", true);
+    managers::window::init(800, 600, "My window", false);
 
-    ShaderProgram program({
-      { ShaderType::Vertex, {"shaders/base.vert"} },
-      { ShaderType::Fragment, {"shaders/base.frag"} }
+    Scene scene;
+    Camera camera;
+    camera.setPerspective(1.04719755f, 800.0f / 600.0f, 0.1f, 100.0f);
+    camera.lookAt({ 3.0f, 3.0f, 2.5f }, { 0.0f, 0.0f, 1.0f });
+
+    RigidNode& pendulum = scene.rigid();
+    pendulum.setPosition({ 0.0f, 0.0f, 1.5f });
+    pendulum.add(Primitive::Cylinder, {
+      .color = { 0.65f, 0.65f, 0.65f, 1.0f },
+      .position = { 0.0f, 0.0f, -0.5f },
+      .radius = 0.05f,
+      .height = 1.0f
+    });
+    pendulum.add(Primitive::Sphere, {
+      .color = { 1.0f, 0.5f, 0.1f, 1.0f },
+      .position = { 0.0f, 0.0f, -1.0f },
+      .radius = 0.12f
     });
 
-    VAO vao(program, vboConfigs, eboConfig);
+    RigidNode& ground = scene.rigid();
+    ground.add(Primitive::Plane, {
+      .color = { 0.25f, 0.27f, 0.30f, 1.0f },
+      .size = { 8.0f, 8.0f, 1.0f }
+    });
 
     while (!managers::window::shouldClose()) {
-      glClearColor(0.2f, 0.4f, 0.6f, 1.0f);
-      glClear(GL_COLOR_BUFFER_BIT);
+      const float angle = 0.5f * static_cast<float>(std::sin(glfwGetTime()));
+      pendulum.setRotation(Quat::fromAxisAngle({ 0.0f, 1.0f, 0.0f }, angle));
 
-      program.use();
-      vao.bind();
-      glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, nullptr);
-
+      scene.draw(camera);
       managers::window::update();
     }
   } catch (const exc::base::AppError& e) {
@@ -66,12 +82,16 @@ int main()
 
 Rules that hold for every module:
 
-- A current OpenGL context is required before constructing any GL object.
-  Create the window first and destroy GL objects before the window.
+- A current OpenGL context is required before creating any GL object or
+  calling `Scene::draw`. Create the window first. `Scene` can be configured
+  without a context; its first `draw` creates the renderer and GL resources.
+  Destroy GL-owning objects (including `Scene`) before `managers::window::destroy`.
 - Shader paths are relative to the working directory; run from the repository
-  root. The demo uses `shaders/base.vert` and `shaders/base.frag`.
-- All helpers are single-threaded and non-copyable where they own a GL object;
-  owning types are movable.
+  root. The scene uses `shaders/scene.vert` and `shaders/scene.frag`; the
+  low-level demo shaders are `shaders/base.vert` and `shaders/base.frag`.
+- All helpers are single-threaded. Owning types are non-copyable; scene
+  nodes/leaves do not move, while `Scene` and the low-level GL wrappers are
+  movable.
 - Failures are thrown as `exc::base::AppError` subclasses (see
   [Exceptions](exceptions.md)).
 
