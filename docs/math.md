@@ -55,6 +55,7 @@ struct Quat { float x = 0; float y = 0; float z = 0; float w = 1; };
 | `Quat::fromEuler(const Vec3& eulerRadians)` | Roll/pitch/yaw rotation, order described above. |
 | `Quat::fromRotationMatrix(const Mat4& matrix)` | Extracts the rotation part (upper-left 3x3, assumed pure rotation); translation is ignored. |
 | `Quat normalize(const Quat& q)` | Unit quaternion (identity for a zero quaternion). |
+| `Quat conjugate(const Quat& q)` | Inverse rotation for a unit quaternion (negates x/y/z). |
 | `Quat operator*(const Quat& a, const Quat& b)` | Composition; `b` is applied first. |
 | `Vec3 rotate(const Quat& q, const Vec3& v)` | Rotates `v` by `q`. |
 

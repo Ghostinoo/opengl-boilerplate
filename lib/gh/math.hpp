@@ -75,6 +75,7 @@ struct Quat
 
 Quat operator*(const Quat& a, const Quat& b);
 Quat normalize(const Quat& value);
+Quat conjugate(const Quat& value);
 Vec3 rotate(const Quat& rotation, const Vec3& value);
 
 struct Mat4

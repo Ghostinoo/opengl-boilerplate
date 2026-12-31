@@ -26,6 +26,11 @@ Quat normalize(const Quat& value)
   return { value.x / len, value.y / len, value.z / len, value.w / len };
 }
 
+Quat conjugate(const Quat& value)
+{
+  return { -value.x, -value.y, -value.z, value.w };
+}
+
 Vec3 rotate(const Quat& rotation, const Vec3& value)
 {
   const Vec3 q{ rotation.x, rotation.y, rotation.z };

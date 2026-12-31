@@ -12,11 +12,17 @@ constexpr float PI = 3.14159265358979323846f;
 Camera::Camera()
 {
   updateProjection();
+  updateView();
 }
 
 void Camera::updateProjection()
 {
   projection = Mat4::perspective(fovY, aspect, nearPlane, farPlane);
+}
+
+void Camera::updateView()
+{
+  view = Mat4::rotation(conjugate(rotation)) * Mat4::translation(-position);
 }
 
 void Camera::setPerspective(
@@ -71,12 +77,71 @@ void Camera::lookAt(const Vec3& eye, const Vec3& target, const Vec3& up)
       "Camera lookAt requires an up vector that is not parallel to the view direction"
     );
   }
-  view = Mat4::lookAt(eye, target, up);
+
+  const Vec3 right = normalize(cross(forward, up));
+  const Vec3 trueUp = cross(right, forward);
+
+  Mat4 rotationMatrix{};
+  rotationMatrix.elements[0] = right.x;
+  rotationMatrix.elements[1] = right.y;
+  rotationMatrix.elements[2] = right.z;
+  rotationMatrix.elements[4] = trueUp.x;
+  rotationMatrix.elements[5] = trueUp.y;
+  rotationMatrix.elements[6] = trueUp.z;
+  rotationMatrix.elements[8] = -forward.x;
+  rotationMatrix.elements[9] = -forward.y;
+  rotationMatrix.elements[10] = -forward.z;
+
+  position = eye;
+  rotation = Quat::fromRotationMatrix(rotationMatrix);
+  updateView();
 }
 
 void Camera::setView(const Mat4& newView)
 {
-  view = newView;
+  const Quat viewRotation = Quat::fromRotationMatrix(newView);
+  rotation = conjugate(viewRotation);
+  const Vec3 translation{
+    newView.elements[12],
+    newView.elements[13],
+    newView.elements[14]
+  };
+  position = -rotate(rotation, translation);
+  updateView();
+}
+
+void Camera::setPosition(const Vec3& newPosition)
+{
+  position = newPosition;
+  updateView();
+}
+
+void Camera::setRotation(const Quat& newRotation)
+{
+  rotation = normalize(newRotation);
+  updateView();
+}
+
+void Camera::setRotation(const Vec3& eulerRadians)
+{
+  rotation = Quat::fromEuler(eulerRadians);
+  updateView();
+}
+
+void Camera::setRotation(const Mat4& rotationMatrix)
+{
+  rotation = Quat::fromRotationMatrix(rotationMatrix);
+  updateView();
+}
+
+const Vec3& Camera::getPosition() const
+{
+  return position;
+}
+
+const Quat& Camera::getRotation() const
+{
+  return rotation;
 }
 
 const Mat4& Camera::getView() const

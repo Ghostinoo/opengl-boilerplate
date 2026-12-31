@@ -207,17 +207,31 @@ public:
   void setAspect(float newAspect);
   void lookAt(const Vec3& eye, const Vec3& target, const Vec3& up = { 0.0f, 0.0f, 1.0f });
   void setView(const Mat4& newView);
+  void setPosition(const Vec3& newPosition);
+  void setRotation(const Quat& newRotation);
+  void setRotation(const Vec3& eulerRadians);
+  void setRotation(const Mat4& rotationMatrix);
 
+  const Vec3& getPosition() const;
+  const Quat& getRotation() const;
   const Mat4& getView() const;
   const Mat4& getProjection() const;
   Mat4 getViewProjection() const;
 };
 ```
 
-- The camera is currently a manual camera: you set the view with `lookAt` (or
-  `setView`) and the projection with `setPerspective` (or `setAspect`).
-  Defaults: field of view 60 degrees (1.04719755 rad), aspect 4:3, near 0.1,
-  far 100, view identity (at the origin looking down -Z with +Y up).
+- A camera is a pose (position + rotation) plus projection parameters. Its
+  local axes are the OpenGL camera convention: -Z is forward, +Y is up, +X is
+  right. The view matrix is the inverse of the camera world transform;
+  `setPosition` / `setRotation` therefore behave like a node in translation
+  and rotation (the static/manual camera). Rotation overloads accept a `Quat`,
+  an Euler `Vec3` (P1 order) or a `Mat4` pure rotation.
+- `lookAt(eye, target, up = +Z)` sets the pose to look from `eye` to `target`.
+  `setView` goes the other way and recovers the pose from a rigid view matrix
+  (it assumes the matrix is the inverse of a rigid camera transform).
+- Defaults: identity pose (at the origin looking down world -Z with +Y up —
+  not Z-up friendly; use `lookAt` or a controller), field of view 60 degrees
+  (1.04719755 rad), aspect 4:3, near 0.1, far 100.
 - `setPerspective` validates its arguments (`fovY` in (0, pi), positive aspect,
   positive near plane, far > near); errors throw
   `exc::scene::InvalidSceneArgumentError`. `setAspect` requires a positive
@@ -225,7 +239,67 @@ public:
   `setAspect(width / height)` or `setPerspective(..., width / height, ...)`.
 - `lookAt` rejects coincident eye/target and an up vector parallel to the view
   direction.
-- Free-fly and node-follow camera controllers are not implemented yet.
+
+### `FreeCameraController`
+
+```cpp
+class FreeCameraController
+{
+public:
+  void update(Camera& camera, float dt);
+  void setMoveSpeed(float newMoveSpeed);
+  void setMouseSensitivity(float newMouseSensitivity);
+  void setYawPitch(float newYaw, float newPitch);
+};
+```
+
+Free-fly camera. `update(camera, dt)` consumes the frame's input and updates
+the camera pose:
+
+- W/S move forward/backward along the view direction, A/D strafe left/right.
+- Shift moves up and Ctrl moves down along world +Z / -Z (left and right
+  variants both work).
+- Mouse movement rotates the view only while the cursor is captured; the
+  controller does not capture it itself — call
+  `managers::window::setCursorCaptured(true)` (and `false` to release).
+- `(yaw, pitch) = (0, 0)` looks along world +Y with world +Z up. Positive pitch
+  looks up; pitch is clamped to ±89 degrees.
+- Defaults: move speed 3 units/s, mouse sensitivity 0.0025 rad/pixel. `dt` is
+  in seconds and must not be negative. Call `update` before drawing and call
+  `managers::window::update()` every frame so button and mouse events are
+  current.
+
+### `FollowCameraController`
+
+```cpp
+class FollowCameraController
+{
+public:
+  explicit FollowCameraController(const RigidNode& targetNode, float initialDistance = 5.0f);
+
+  void update(Camera& camera);
+  void setDistance(float newDistance);
+  void setYawPitch(float newYaw, float newPitch);
+  void setMouseSensitivity(float newSensitivity);
+};
+```
+
+Node-follow camera. The camera lives in the target node's frame: it orbits the
+node's origin, with its local up equal to the target frame's +Z, and follows
+every translation/rotation of the node. `update(camera)` consumes the frame's
+input, recomputes the camera pose from the target's current world matrix and
+leaves the camera's projection unchanged. Call it after updating node
+transforms and before drawing. The target node must outlive the controller.
+
+- Scroll wheel zooms: `distance *= 0.9^scroll`, clamped to [0.1, 1000].
+- Dragging with the left mouse button (only while the cursor is not captured)
+  orbits: horizontal movement changes yaw, vertical movement changes pitch;
+  pitch is clamped to ±89 degrees.
+- Defaults: distance 5, yaw 45 degrees, pitch 30 degrees, mouse sensitivity
+  0.005 rad/pixel. `setDistance` requires a positive distance; `setYawPitch`
+  clamps the pitch.
+- Like the free camera, it requires an initialized window (input state) and
+  `managers::window::update()` each frame.
 
 ## Example
 
@@ -269,11 +343,39 @@ while (!managers::window::shouldClose()) {
 
 This is the demo in `src/main.cpp` (the angle comes from a sine wave there).
 
+### Camera controllers example
+
+```cpp
+// Free-fly camera:
+FreeCameraController freeCamera;
+managers::window::setCursorCaptured(true);
+camera.setPosition({ 0.0f, -4.0f, 2.0f });
+
+double previousTime = glfwGetTime();
+while (!managers::window::shouldClose()) {
+  const double now = glfwGetTime();
+  freeCamera.update(camera, static_cast<float>(now - previousTime));
+  previousTime = now;
+
+  scene.draw(camera);
+  managers::window::update();
+}
+
+// Node-follow camera on the pendulum node:
+FollowCameraController follow(pendulum, 4.0f);
+while (!managers::window::shouldClose()) {
+  pendulum.setRotation(Quat::fromAxisAngle({ 0.0f, 1.0f, 0.0f }, angle));
+  follow.update(camera);
+  scene.draw(camera);
+  managers::window::update();
+}
+```
+
 ## Errors
 
 | Exception | Raised when |
 |---|---|
-| `exc::scene::InvalidSceneArgumentError` | Non-positive primitive dimensions, fewer than 3 segments, null or empty leaf mesh, invalid camera perspective arguments, degenerate `lookAt`. |
+| `exc::scene::InvalidSceneArgumentError` | Non-positive primitive dimensions, fewer than 3 segments, null or empty leaf mesh, invalid camera perspective arguments, degenerate `lookAt`, invalid controller settings (speed, sensitivity, distance, negative `dt`). |
 | `exc::shaders::ShaderCreationError` / `ShaderCompilationError` / `ShaderProgramLinkingError` | The scene shaders cannot be loaded, compiled or linked when the renderer is first created. |
 | `exc::shaders::LocationNotFoundInProgramError` | A scene shader is missing an attribute/uniform the renderer expects (should not happen with the shipped `shaders/scene.*`). |
 
@@ -281,14 +383,17 @@ All derive from `exc::base::AppError`; see [Exceptions](exceptions.md).
 
 ## Current limits
 
-- Manual camera only; free-fly (W/A/S/D/Ctrl/Shift + mouse), node-follow (scroll
-  distance) and the static node-like camera mode are the next camera step.
+- Camera controllers have no smoothing, collision or inertia; their key/mouse
+  bindings and the follow-camera orbit semantics are project defaults (P5/P6,
+  pending owner confirmation). There is no key to toggle cursor capture.
 - No node/leaf removal, naming, lookup, visibility or scaling.
 - Primitives: Box, Sphere, Cylinder, Plane only; no lines, grids or axes yet.
 - Fixed lighting: one directional sun + ambient; no point lights, specular,
   shadows, textures or transparency sorting; face culling is disabled.
-- `Scene::draw` does not set the viewport; it relies on the current viewport
-  (window-sized by default). It does not reset GL state after drawing.
+- `Scene::draw` does not set the viewport; `managers::window` keeps it at the
+  framebuffer size (initialized and updated on resize). Camera aspect ratios
+  are not synchronized automatically. `Scene::draw` does not reset GL state
+  after drawing.
 - Shader paths are relative to the working directory.
 - No frustum culling; world matrices are recomputed per leaf each draw.
 

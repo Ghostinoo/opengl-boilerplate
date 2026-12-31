@@ -54,7 +54,8 @@ Run `./bin/app` from the repository root: shaders are loaded from `shaders/`.
 - [x] Uniform handling
 - [ ] Basic textures handling
 - [x] Scene layer basics (rigid nodes, primitives, sun lighting, manual camera)
-- [ ] Camera controllers (free-fly, node-follow, static node-like camera)
+- [x] Camera controllers (free-fly, node-follow, static node-like camera)
+- [x] Window input state (keys, mouse, scroll, cursor capture)
 - [ ] A lot of things
 
 ## License

@@ -119,6 +119,8 @@ public:
 class Camera
 {
 private:
+  Vec3 position{};
+  Quat rotation{};
   Mat4 view{};
   Mat4 projection{};
   float fovY = 1.04719755f;
@@ -127,6 +129,7 @@ private:
   float farPlane = 100.0f;
 
   void updateProjection();
+  void updateView();
 
 public:
   Camera();
@@ -144,10 +147,54 @@ public:
     const Vec3& up = { 0.0f, 0.0f, 1.0f }
   );
   void setView(const Mat4& newView);
+  void setPosition(const Vec3& newPosition);
+  void setRotation(const Quat& newRotation);
+  void setRotation(const Vec3& eulerRadians);
+  void setRotation(const Mat4& rotationMatrix);
 
+  const Vec3& getPosition() const;
+  const Quat& getRotation() const;
   const Mat4& getView() const;
   const Mat4& getProjection() const;
   Mat4 getViewProjection() const;
+};
+
+class FreeCameraController
+{
+private:
+  float yaw = 0.0f;
+  float pitch = 0.0f;
+  float moveSpeed = 3.0f;
+  float mouseSensitivity = 0.0025f;
+
+public:
+  void update(Camera& camera, float dt);
+
+  void setMoveSpeed(float newMoveSpeed);
+  void setMouseSensitivity(float newMouseSensitivity);
+  void setYawPitch(float newYaw, float newPitch);
+};
+
+class FollowCameraController
+{
+private:
+  const RigidNode* target = nullptr;
+  float distance = 5.0f;
+  float yaw = 0.78539816f;
+  float pitch = 0.52359878f;
+  float mouseSensitivity = 0.005f;
+  float zoomFactor = 0.9f;
+  float minDistance = 0.1f;
+  float maxDistance = 1000.0f;
+
+public:
+  explicit FollowCameraController(const RigidNode& targetNode, float initialDistance = 5.0f);
+
+  void update(Camera& camera);
+
+  void setDistance(float newDistance);
+  void setYawPitch(float newYaw, float newPitch);
+  void setMouseSensitivity(float newSensitivity);
 };
 
 class Scene

@@ -9,7 +9,7 @@ lower-level modules remain available for custom rendering.
 
 | Page | What it covers |
 |---|---|
-| [Scene](scene.md) | `Scene`, `RigidNode`, `Leaf`, `Mesh`, primitives, `Camera`, sun lighting |
+| [Scene](scene.md) | `Scene`, `RigidNode`, `Leaf`, `Mesh`, primitives, `Camera`, camera controllers, sun lighting |
 | [Math](math.md) | `Vec2`, `Vec3`, `Vec4`, `Quat`, `Mat4` |
 | [Uniform](uniform.md) | `Uniform` (scalar, vector and matrix uniform setters) |
 | [Shaders](shaders.md) | `Shader`, `ShaderProgram`, `ShaderType` |
@@ -17,9 +17,8 @@ lower-level modules remain available for custom rendering.
 | [Window](managers.md) | `managers::window` (GLFW window and GL context) |
 | [Exceptions](exceptions.md) | `AppError`, error codes and domain exceptions |
 
-Not implemented yet (do not use): `Texture` is an empty placeholder. Camera
-controllers (free-fly, node-follow) are not implemented; the camera is manual
-for now. See the limits sections in the module pages.
+Not implemented yet (do not use): `Texture` is an empty placeholder. See the
+limits sections in the module pages for current scene and camera limitations.
 
 ## Quick start (scene layer)
 
