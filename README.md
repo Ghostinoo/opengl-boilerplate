@@ -52,12 +52,13 @@ Run `./bin/app` from the repository root: shaders are loaded from `shaders/`.
 - [x] Basic shader handling
 - [x] Math helpers (vectors, quaternions, matrices)
 - [x] Uniform handling
-- [ ] Basic textures handling
+- [x] Basic textures handling
 - [x] Scene layer basics (rigid nodes, primitives, sun lighting, manual camera)
 - [x] Camera controllers (free-fly, node-follow, static node-like camera)
 - [x] Window input state (keys, mouse, scroll, cursor capture)
 - [x] Dynamic geometry updates (buffer sub-data)
 - [x] OBJ and STL mesh loaders
+- [ ] Textured materials in the scene layer
 - [ ] A lot of things
 
 ## License

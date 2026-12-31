@@ -19,4 +19,15 @@ public:
   }
 };
 
+class TextureUpdateError : public base::AppError
+{
+public:
+  explicit TextureUpdateError(
+    const std::string& message,
+    std::source_location loc = std::source_location::current()
+  ) : base::AppError(message, base::TEXTURE_UPDATE_ERROR, loc)
+  {
+  }
+};
+
 } // namespace exc::textures

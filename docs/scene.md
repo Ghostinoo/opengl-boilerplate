@@ -489,6 +489,8 @@ All derive from `exc::base::AppError`; see [Exceptions](exceptions.md).
 - Primitives: Box, Sphere, Cylinder, Plane only; no lines, grids or axes yet.
 - Fixed lighting: one directional sun + ambient; no point lights, specular,
   shadows, textures or transparency sorting; face culling is disabled.
+- The scene `Vertex` has no UVs and the scene shader has no samplers;
+  `Texture` is a low-level module only (see [Textures](textures.md)).
 - `Scene::draw` does not set the viewport; `managers::window` keeps it at the
   framebuffer size (initialized and updated on resize). Camera aspect ratios
   are not synchronized automatically. `Scene::draw` does not reset GL state

@@ -12,13 +12,14 @@ lower-level modules remain available for custom rendering.
 | [Scene](scene.md) | `Scene`, `RigidNode`, `Leaf`, `Mesh`/`DynamicMesh`, primitives, OBJ/STL loaders, `Camera`, camera controllers, sun lighting |
 | [Math](math.md) | `Vec2`, `Vec3`, `Vec4`, `Quat`, `Mat4` |
 | [Uniform](uniform.md) | `Uniform` (scalar, vector and matrix uniform setters) |
+| [Textures](textures.md) | `Texture` (2D), `TextureFormat`, `TextureFilter`, `TextureWrapping` |
 | [Shaders](shaders.md) | `Shader`, `ShaderProgram`, `ShaderType` |
 | [Buffers and VAOs](buffers.md) | `BaseBuffer`, `VBO`, `EBO`, `VAO`, `BufferDataType` |
 | [Window](managers.md) | `managers::window` (GLFW window and GL context) |
 | [Exceptions](exceptions.md) | `AppError`, error codes and domain exceptions |
 
-Not implemented yet (do not use): `Texture` is an empty placeholder. See the
-limits sections in the module pages for current scene and camera limitations.
+See the limits sections in the module pages for current scene, camera and
+texture limitations. The scene shader does not sample textures yet.
 
 ## Quick start (scene layer)
 

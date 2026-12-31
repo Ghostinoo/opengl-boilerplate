@@ -59,6 +59,7 @@ partially built objects (constructors delete what they created before throwing).
 | `SHADER_PROGRAM_LINKING_ERROR` | `0x0302` | `exc::shaders::ShaderProgramLinkingError` |
 | `LOCATION_NOT_FOUND_IN_PROGRAM` | `0x0303` | `exc::shaders::LocationNotFoundInProgramError` |
 | `TEXTURE_CREATION_ERROR` | `0x0400` | `exc::textures::TextureCreationError` |
+| `TEXTURE_UPDATE_ERROR` | `0x0401` | `exc::textures::TextureUpdateError` |
 | `INVALID_SCENE_ARGUMENT` | `0x0500` | `exc::scene::InvalidSceneArgumentError` |
 | `MESH_LOAD_ERROR` | `0x0501` | `exc::scene::MeshLoadError` |
 
@@ -95,7 +96,10 @@ loc = std::source_location::current())`. Ranges are reserved per domain: GL
 
 ### `exc::textures` — `<gh/exceptions/textures.hpp>`
 
-- `TextureCreationError` — reserved for the texture module (not used yet).
+- `TextureCreationError` — non-positive texture dimensions, unsupported
+  format, or GL texture creation failure.
+- `TextureUpdateError` — null upload data, upload region outside the texture,
+  or a magnification filter that is not `Nearest`/`Linear`.
 
 ### `exc::scene` — `<gh/exceptions/scene.hpp>`
 
