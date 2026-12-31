@@ -11,11 +11,13 @@ these helpers own the GL objects.
 | [Shaders](shaders.md) | `Shader`, `ShaderProgram`, `ShaderType` |
 | [Buffers and VAOs](buffers.md) | `BaseBuffer`, `VBO`, `EBO`, `VAO`, `BufferDataType` |
 | [Window](managers.md) | `managers::window` (GLFW window and GL context) |
+| [Math](math.md) | `Vec2`, `Vec3`, `Vec4`, `Quat`, `Mat4` |
+| [Uniform](uniform.md) | `Uniform` (scalar, vector and matrix uniform setters) |
 | [Exceptions](exceptions.md) | `AppError`, error codes and domain exceptions |
 
-Not implemented yet (do not use): `Uniform` only validates a uniform name and
-cannot set values; `Texture` is an empty placeholder. The planned scene layer
-(rigid nodes, primitives, cameras, lighting) is not part of this API yet.
+Not implemented yet (do not use): `Texture` is an empty placeholder. The
+planned scene layer (rigid nodes, primitives, cameras, lighting) is not part of
+this API yet.
 
 ## Quick start
 

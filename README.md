@@ -47,7 +47,8 @@ Run `./bin/app` from the repository root: shaders are loaded from `shaders/`.
 - [x] OpenGL context initialization
 - [x] Basic buffer and vertices handling
 - [x] Basic shader handling
-- [ ] Uniform handling
+- [x] Math helpers (vectors, quaternions, matrices)
+- [x] Uniform handling
 - [ ] Basic textures handling
 - [ ] Scene layer (transforms, primitives, cameras, lighting)
 - [ ] A lot of things
