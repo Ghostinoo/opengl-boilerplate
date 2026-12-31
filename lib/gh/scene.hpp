@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <memory>
 #include <vector>
 
@@ -21,6 +22,28 @@ std::shared_ptr<const Mesh> makeBoxMesh(const Vec3& size);
 std::shared_ptr<const Mesh> makeSphereMesh(float radius, int segments = 32);
 std::shared_ptr<const Mesh> makeCylinderMesh(float radius, float height, int segments = 32);
 std::shared_ptr<const Mesh> makePlaneMesh(const Vec3& size);
+
+class DynamicMesh
+{
+private:
+  std::vector<Vertex> vertices;
+  std::vector<unsigned int> indices;
+  std::uint64_t revision = 0;
+
+public:
+  DynamicMesh(std::vector<Vertex> newVertices, std::vector<unsigned int> newIndices);
+
+  void setVertices(std::vector<Vertex> newVertices);
+  void setIndices(std::vector<unsigned int> newIndices);
+  void setGeometry(
+    std::vector<Vertex> newVertices,
+    std::vector<unsigned int> newIndices
+  );
+
+  const std::vector<Vertex>& getVertices() const;
+  const std::vector<unsigned int>& getIndices() const;
+  std::uint64_t getRevision() const;
+};
 
 enum class Primitive
 {
@@ -55,12 +78,18 @@ class Leaf
 private:
   RigidNode* parent = nullptr;
   std::shared_ptr<const Mesh> mesh;
+  std::shared_ptr<DynamicMesh> dynamicMesh;
   Vec4 color = { 0.8f, 0.8f, 0.8f, 1.0f };
   Vec3 localPosition{};
   Quat localRotation{};
 
   Leaf(
     std::shared_ptr<const Mesh> meshData,
+    const LeafOptions& options,
+    RigidNode* parentNode
+  );
+  Leaf(
+    std::shared_ptr<DynamicMesh> dynamicMeshData,
     const LeafOptions& options,
     RigidNode* parentNode
   );
@@ -80,6 +109,7 @@ public:
 
   const Vec4& getColor() const;
   const std::shared_ptr<const Mesh>& getMesh() const;
+  const std::shared_ptr<DynamicMesh>& getDynamicMesh() const;
   Mat4 getWorldMatrix() const;
 };
 
@@ -105,6 +135,7 @@ public:
   RigidNode& addRigid();
   Leaf& add(Primitive primitive, const PrimitiveOptions& options);
   Leaf& add(std::shared_ptr<const Mesh> meshData, const LeafOptions& options);
+  Leaf& add(std::shared_ptr<DynamicMesh> dynamicMeshData, const LeafOptions& options);
 
   void setPosition(const Vec3& newPosition);
   void setRotation(const Quat& newRotation);

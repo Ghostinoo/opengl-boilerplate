@@ -1,5 +1,6 @@
 #include <gh/scene.hpp>
 
+#include <cstddef>
 #include <memory>
 #include <unordered_map>
 #include <utility>
@@ -32,8 +33,23 @@ private:
     std::unique_ptr<VAO> vao;
   };
 
+  struct CachedDynamicMesh
+  {
+    std::shared_ptr<DynamicMesh> mesh;
+    std::unique_ptr<VAO> vao;
+    std::uint64_t revision = 0;
+    std::size_t vertexCount = 0;
+    std::size_t indexCount = 0;
+  };
+
   void drawLeaf(const Leaf& leaf);
+  std::unique_ptr<VAO> createVAO(
+    const std::vector<Vertex>& vertices,
+    const std::vector<unsigned int>& indices,
+    GLenum usage
+  );
   const VAO& getVAO(const std::shared_ptr<const Mesh>& mesh);
+  const VAO& getDynamicVAO(const std::shared_ptr<DynamicMesh>& mesh);
 
   ShaderProgram program;
   Uniform uModel;
@@ -43,6 +59,7 @@ private:
   Uniform uSunColor;
   Uniform uAmbient;
   std::unordered_map<const Mesh*, CachedMesh> meshes;
+  std::unordered_map<const DynamicMesh*, CachedDynamicMesh> dynamicMeshes;
 };
 
 Scene::Renderer::Renderer()
@@ -100,6 +117,19 @@ void Scene::Renderer::drawLeaf(const Leaf& leaf)
   uModel.set(leaf.getWorldMatrix());
   uColor.set(leaf.getColor());
 
+  if (leaf.getDynamicMesh()) {
+    const std::shared_ptr<DynamicMesh>& dynamicMesh = leaf.getDynamicMesh();
+    const VAO& vao = getDynamicVAO(dynamicMesh);
+    vao.bind();
+    glDrawElements(
+      GL_TRIANGLES,
+      static_cast<GLsizei>(dynamicMesh->getIndices().size()),
+      GL_UNSIGNED_INT,
+      nullptr
+    );
+    return;
+  }
+
   const std::shared_ptr<const Mesh>& mesh = leaf.getMesh();
   const VAO& vao = getVAO(mesh);
   vao.bind();
@@ -111,18 +141,16 @@ void Scene::Renderer::drawLeaf(const Leaf& leaf)
   );
 }
 
-const VAO& Scene::Renderer::getVAO(const std::shared_ptr<const Mesh>& mesh)
+std::unique_ptr<VAO> Scene::Renderer::createVAO(
+  const std::vector<Vertex>& vertices,
+  const std::vector<unsigned int>& indices,
+  GLenum usage
+)
 {
-  const Mesh* key = mesh.get();
-  const auto found = meshes.find(key);
-  if (found != meshes.end()) {
-    return *found->second.vao;
-  }
-
   const VAO::BufferData vertexData{
-    mesh->vertices.data(),
-    mesh->vertices.size() * sizeof(Vertex),
-    GL_STATIC_DRAW
+    vertices.data(),
+    vertices.size() * sizeof(Vertex),
+    usage
   };
   const std::vector<VAO::VertexBufferConfig> configs = {
     {
@@ -134,15 +162,79 @@ const VAO& Scene::Renderer::getVAO(const std::shared_ptr<const Mesh>& mesh)
     }
   };
   const VAO::BufferData indexData{
-    mesh->indices.data(),
-    mesh->indices.size() * sizeof(unsigned int),
-    GL_STATIC_DRAW
+    indices.data(),
+    indices.size() * sizeof(unsigned int),
+    usage
   };
+  return std::make_unique<VAO>(program, configs, indexData);
+}
 
-  auto vao = std::make_unique<VAO>(program, configs, indexData);
+const VAO& Scene::Renderer::getVAO(const std::shared_ptr<const Mesh>& mesh)
+{
+  const Mesh* key = mesh.get();
+  const auto found = meshes.find(key);
+  if (found != meshes.end()) {
+    return *found->second.vao;
+  }
+
+  auto vao = createVAO(mesh->vertices, mesh->indices, GL_STATIC_DRAW);
   CachedMesh cached{ mesh, std::move(vao) };
   auto inserted = meshes.emplace(key, std::move(cached));
   return *inserted.first->second.vao;
+}
+
+const VAO& Scene::Renderer::getDynamicVAO(const std::shared_ptr<DynamicMesh>& mesh)
+{
+  const DynamicMesh* key = mesh.get();
+  auto found = dynamicMeshes.find(key);
+  if (found == dynamicMeshes.end()) {
+    auto vao = createVAO(
+      mesh->getVertices(),
+      mesh->getIndices(),
+      GL_DYNAMIC_DRAW
+    );
+    CachedDynamicMesh cached;
+    cached.mesh = mesh;
+    cached.vao = std::move(vao);
+    cached.revision = mesh->getRevision();
+    cached.vertexCount = mesh->getVertices().size();
+    cached.indexCount = mesh->getIndices().size();
+    auto inserted = dynamicMeshes.emplace(key, std::move(cached));
+    return *inserted.first->second.vao;
+  }
+
+  CachedDynamicMesh& cached = found->second;
+  if (cached.revision == mesh->getRevision()) {
+    return *cached.vao;
+  }
+
+  const std::vector<Vertex>& vertices = mesh->getVertices();
+  const std::vector<unsigned int>& indices = mesh->getIndices();
+  if (cached.vertexCount == vertices.size() && cached.indexCount == indices.size()) {
+    cached.vao->getVBOs()[0].updateData(
+      vertices.data(),
+      vertices.size() * sizeof(Vertex)
+    );
+    cached.vao->getEBO().updateData(
+      indices.data(),
+      indices.size() * sizeof(unsigned int)
+    );
+  } else {
+    cached.vao->getVBOs()[0].uploadData(
+      vertices.data(),
+      vertices.size() * sizeof(Vertex),
+      GL_DYNAMIC_DRAW
+    );
+    cached.vao->getEBO().uploadData(
+      indices.data(),
+      indices.size() * sizeof(unsigned int),
+      GL_DYNAMIC_DRAW
+    );
+    cached.vertexCount = vertices.size();
+    cached.indexCount = indices.size();
+  }
+  cached.revision = mesh->getRevision();
+  return *cached.vao;
 }
 
 Scene::Scene() = default;

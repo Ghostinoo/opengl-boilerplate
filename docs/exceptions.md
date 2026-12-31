@@ -53,6 +53,7 @@ partially built objects (constructors delete what they created before throwing).
 | `GLAD_INITIALIZATION_FAILED` | `0x0100` | `exc::gl::GLADInitializationError` |
 | `BUFFER_TYPE_NOT_SUPPORTED` | `0x0200` | `exc::buffers::BufferTypeNotSupported` |
 | `INVALID_VERTEX_ATTRIBUTE` | `0x0201` | `exc::buffers::InvalidVertexAttribute` |
+| `BUFFER_UPDATE_ERROR` | `0x0202` | `exc::buffers::BufferUpdateError` |
 | `SHADER_CREATION_ERROR` | `0x0300` | `exc::shaders::ShaderCreationError` |
 | `SHADER_COMPILATION_ERROR` | `0x0301` | `exc::shaders::ShaderCompilationError` |
 | `SHADER_PROGRAM_LINKING_ERROR` | `0x0302` | `exc::shaders::ShaderProgramLinkingError` |
@@ -78,6 +79,8 @@ loc = std::source_location::current())`. Ranges are reserved per domain: GL
 - `BufferTypeNotSupported` — an attribute type is not handled.
 - `InvalidVertexAttribute` — attribute component count outside 1..4, or a packed
   type without 4 components.
+- `BufferUpdateError` — `BaseBuffer::updateData` received null data or a range
+  that exceeds the buffer size.
 
 ### `exc::shaders` — `<gh/exceptions/shaders.hpp>`
 

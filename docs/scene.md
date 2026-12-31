@@ -66,6 +66,46 @@ All primitives are closed/indexed triangle meshes with unit-length outward
 normals (sphere poles contain degenerate triangles at the duplicated pole
 ring).
 
+### `DynamicMesh`
+
+`Mesh` is immutable and shared. For geometry whose vertices or indices change
+during the simulation, use a `DynamicMesh` and keep the `shared_ptr` you added
+to the leaf:
+
+```cpp
+class DynamicMesh
+{
+public:
+  DynamicMesh(std::vector<Vertex> newVertices, std::vector<unsigned int> newIndices);
+
+  void setVertices(std::vector<Vertex> newVertices);
+  void setIndices(std::vector<unsigned int> newIndices);
+  void setGeometry(std::vector<Vertex> newVertices, std::vector<unsigned int> newIndices);
+
+  const std::vector<Vertex>& getVertices() const;
+  const std::vector<unsigned int>& getIndices() const;
+  std::uint64_t getRevision() const;
+};
+```
+
+- A dynamic mesh is indexed triangle geometry (index count must be a multiple
+  of 3); vertices and indices must be non-empty and every index must be in
+  range. Invalid input throws `exc::scene::InvalidSceneArgumentError` and
+  leaves the previous geometry untouched.
+- Each successful setter bumps `getRevision()`. The renderer notices the
+  revision on the next `Scene::draw`:
+  - same vertex and index counts: the existing GPU buffers are updated with
+    `glNamedBufferSubData` (no reallocation, no VAO rebuild);
+  - changed counts: the same VBO/EBO are reallocated with `glNamedBufferData`
+    (still no VAO rebuild).
+- To add one: `auto dynamic = std::make_shared<DynamicMesh>(vertices, indices);`
+  then `node.add(dynamic, LeafOptions{...});`. Keep `dynamic` to modify it
+  later. `std::make_shared<DynamicMesh>(vertices, indices)` needs both
+  arguments to already be `std::vector`s (a braced list does not deduce
+  through `make_shared`).
+- Normals are not recomputed automatically; update the `Vertex::normal` values
+  together with the positions.
+
 ### Primitives and options
 
 ```cpp
@@ -120,6 +160,7 @@ public:
   RigidNode& addRigid();
   Leaf& add(Primitive primitive, const PrimitiveOptions& options);
   Leaf& add(std::shared_ptr<const Mesh> meshData, const LeafOptions& options);
+  Leaf& add(std::shared_ptr<DynamicMesh> dynamicMeshData, const LeafOptions& options);
 
   void setPosition(const Vec3& newPosition);
   void setRotation(const Quat& newRotation);
@@ -136,6 +177,8 @@ public:
 - `add(mesh, LeafOptions{...})` attaches a caller-provided mesh (for future
   OBJ/STL loaders or shared geometry); the mesh must be non-null and contain
   vertices and indices.
+- `add(dynamicMesh, LeafOptions{...})` attaches a dynamic mesh (non-null); the
+  leaf keeps it alive and the renderer follows its revisions.
 - `addRigid()` creates a child rigid node in this node's frame and returns it.
 - Nodes and leaves never move in memory; returned references and pointers stay
   valid while the scene lives. There is no removal API yet. Nodes/leaves are
@@ -153,9 +196,13 @@ public:
 
   const Vec4& getColor() const;
   const std::shared_ptr<const Mesh>& getMesh() const;
+  const std::shared_ptr<DynamicMesh>& getDynamicMesh() const;
   Mat4 getWorldMatrix() const;
 };
 ```
+
+Exactly one of `getMesh()` / `getDynamicMesh()` is non-null: static leaves
+return the immutable mesh, dynamic leaves return the dynamic mesh.
 
 ## Scene
 
@@ -188,10 +235,14 @@ public:
   (parallel rays, infinitely distant); the shader only uses diffuse light.
   Normals use the model matrix's rotation, which is valid because scene
   transforms are rigid (no scale).
-- The renderer caches one VAO/VBO/EBO per unique `Mesh` pointer and owns the
-  scene `ShaderProgram`. `Scene` can be constructed and configured without a
-  context; the first `draw` creates those GL objects, so destroy the `Scene`
-  while the GL context is still current (before `managers::window::destroy`).
+- The renderer caches one VAO/VBO/EBO per unique `Mesh` pointer (static,
+  `GL_STATIC_DRAW`) and one per unique `DynamicMesh` pointer (dynamic,
+  `GL_DYNAMIC_DRAW`), and owns the scene `ShaderProgram`. Static meshes are
+  uploaded once; dynamic meshes are updated on revision change as described
+  above. Cache entries live until the `Scene` is destroyed (no removal/pruning
+  yet). `Scene` can be constructed and configured without a context; the first
+  `draw` creates those GL objects, so destroy the `Scene` while the GL context
+  is still current (before `managers::window::destroy`).
 - `Scene` is non-copyable and movable (`noexcept`); moving keeps node addresses
   valid. Drawing is depth-tested with no sorting, blending or shadows.
 
@@ -375,7 +426,7 @@ while (!managers::window::shouldClose()) {
 
 | Exception | Raised when |
 |---|---|
-| `exc::scene::InvalidSceneArgumentError` | Non-positive primitive dimensions, fewer than 3 segments, null or empty leaf mesh, invalid camera perspective arguments, degenerate `lookAt`, invalid controller settings (speed, sensitivity, distance, negative `dt`). |
+| `exc::scene::InvalidSceneArgumentError` | Non-positive primitive dimensions, fewer than 3 segments, null or empty leaf mesh, null `DynamicMesh`, empty/non-triangle/out-of-range `DynamicMesh` geometry, invalid camera perspective arguments, degenerate `lookAt`, invalid controller settings (speed, sensitivity, distance, negative `dt`). |
 | `exc::shaders::ShaderCreationError` / `ShaderCompilationError` / `ShaderProgramLinkingError` | The scene shaders cannot be loaded, compiled or linked when the renderer is first created. |
 | `exc::shaders::LocationNotFoundInProgramError` | A scene shader is missing an attribute/uniform the renderer expects (should not happen with the shipped `shaders/scene.*`). |
 
@@ -396,6 +447,8 @@ All derive from `exc::base::AppError`; see [Exceptions](exceptions.md).
   after drawing.
 - Shader paths are relative to the working directory.
 - No frustum culling; world matrices are recomputed per leaf each draw.
+- Dynamic meshes are indexed triangle geometry only; topology/draw modes
+  (lines, points) and automatic normal recomputation are not supported.
 
 ## Related
 

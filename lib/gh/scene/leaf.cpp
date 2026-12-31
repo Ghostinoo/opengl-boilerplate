@@ -15,6 +15,19 @@ Leaf::Leaf(
 {
 }
 
+Leaf::Leaf(
+  std::shared_ptr<DynamicMesh> dynamicMeshData,
+  const LeafOptions& options,
+  RigidNode* parentNode
+)
+  : parent(parentNode),
+    dynamicMesh(std::move(dynamicMeshData)),
+    color(options.color),
+    localPosition(options.position),
+    localRotation(options.rotation)
+{
+}
+
 void Leaf::setColor(const Vec4& newColor)
 {
   color = newColor;
@@ -48,6 +61,11 @@ const Vec4& Leaf::getColor() const
 const std::shared_ptr<const Mesh>& Leaf::getMesh() const
 {
   return mesh;
+}
+
+const std::shared_ptr<DynamicMesh>& Leaf::getDynamicMesh() const
+{
+  return dynamicMesh;
 }
 
 Mat4 Leaf::getWorldMatrix() const

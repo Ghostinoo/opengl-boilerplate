@@ -38,14 +38,21 @@ Packed types require `count == 4` and always occupy one 4-byte word.
 
 ```cpp
 BaseBuffer();                       // creates the GL buffer
-void uploadData(const void* data, std::size_t size, GLenum usage) const;
+void uploadData(const void* data, std::size_t dataSize, GLenum usage) const;
+void updateData(const void* data, std::size_t dataSize, std::size_t offset = 0) const;
+std::size_t getSize() const noexcept;
 GLuint getID() const noexcept;
 ```
 
 `uploadData` calls `glNamedBufferData`: it reallocates the buffer store and
-copies `size` bytes from `data`. `usage` is a GL usage hint such as
-`GL_STATIC_DRAW`, `GL_DYNAMIC_DRAW` or `GL_STREAM_DRAW`. There is no sub-data
-update yet (`glNamedBufferSubData`).
+copies `dataSize` bytes from `data`, recording the new size (`getSize()`).
+`usage` is a GL usage hint such as `GL_STATIC_DRAW`, `GL_DYNAMIC_DRAW` or
+`GL_STREAM_DRAW`.
+
+`updateData` calls `glNamedBufferSubData`: it writes `dataSize` bytes at byte
+`offset` into the existing store without reallocating. A zero `dataSize` is a
+no-op. It throws `exc::buffers::BufferUpdateError` when `data` is null with a
+non-zero size, or when `offset + dataSize` exceeds the recorded buffer size.
 
 ## `VBO`
 
@@ -176,6 +183,7 @@ inactive and resolution fails. The demo shaders use
 | `exc::shaders::LocationNotFoundInProgramError` | An attribute name in a `VBO` descriptor does not resolve in the shader program. |
 | `exc::buffers::InvalidVertexAttribute` | Attribute count is outside 1..4, or a packed type does not have 4 components. |
 | `exc::buffers::BufferTypeNotSupported` | Unreachable through the public enum; guards an unknown `BufferDataType` value. |
+| `exc::buffers::BufferUpdateError` | `updateData` was given null data, or a range that does not fit in the buffer. |
 
 All derive from `exc::base::AppError`; see [Exceptions](exceptions.md).
 
@@ -184,6 +192,7 @@ All derive from `exc::base::AppError`; see [Exceptions](exceptions.md).
 - Indexed drawing only; there is no non-indexed VAO path.
 - One tightly packed layout per VBO; no custom stride, padding or per-attribute
   offsets.
-- No buffer sub-data updates; `uploadData` reallocates each time.
+- `uploadData` reallocates each time; use `updateData` for partial in-place
+  writes.
 - No texture coordinates used yet (`normalized`/integer formats exist for
   custom shaders).

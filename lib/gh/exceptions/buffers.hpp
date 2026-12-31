@@ -30,4 +30,15 @@ public:
   }
 };
 
+class BufferUpdateError : public base::AppError
+{
+public:
+  explicit BufferUpdateError(
+    const std::string& message,
+    std::source_location loc = std::source_location::current()
+  ) : base::AppError(message, base::BUFFER_UPDATE_ERROR, loc)
+  {
+  }
+};
+
 } // namespace exc::buffers

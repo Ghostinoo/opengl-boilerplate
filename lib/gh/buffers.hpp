@@ -28,6 +28,7 @@ class BaseBuffer
 {
 protected:
   GLuint id = 0;
+  mutable std::size_t byteSize = 0;
 
 public:
   BaseBuffer();
@@ -38,7 +39,13 @@ public:
   BaseBuffer& operator=(BaseBuffer&& other) noexcept;
   ~BaseBuffer() noexcept;
 
-  void uploadData(const void* data, std::size_t size, GLenum usage) const;
+  void uploadData(const void* data, std::size_t dataSize, GLenum usage) const;
+  void updateData(const void* data, std::size_t dataSize, std::size_t offset = 0) const;
+
+  std::size_t getSize() const noexcept
+  {
+    return byteSize;
+  }
 
   GLuint getID() const noexcept
   {

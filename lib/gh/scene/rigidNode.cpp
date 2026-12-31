@@ -68,6 +68,20 @@ Leaf& RigidNode::add(std::shared_ptr<const Mesh> meshData, const LeafOptions& op
   return *leaves.back();
 }
 
+Leaf& RigidNode::add(
+  std::shared_ptr<DynamicMesh> dynamicMeshData,
+  const LeafOptions& options
+)
+{
+  if (!dynamicMeshData) {
+    throw exc::scene::InvalidSceneArgumentError("Leaf dynamic mesh must not be null");
+  }
+  leaves.push_back(
+    std::unique_ptr<Leaf>(new Leaf(std::move(dynamicMeshData), options, this))
+  );
+  return *leaves.back();
+}
+
 void RigidNode::setPosition(const Vec3& newPosition)
 {
   localPosition = newPosition;
