@@ -3,6 +3,8 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 
+#include <gh/math.hpp>
+
 namespace managers
 {
 
@@ -19,6 +21,13 @@ void registerInputCallback(
   void (*callback)(GLFWwindow* window, int key, int scancode, int action, int mods)
 );
 void close();
+
+bool isKeyDown(int key);
+bool isMouseButtonDown(int button);
+void setCursorCaptured(bool captured);
+bool isCursorCaptured();
+Vec2 consumeCursorDelta();
+float consumeScrollDelta();
 
 } // namespace window
 
