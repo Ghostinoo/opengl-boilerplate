@@ -12,6 +12,28 @@
 #include <gh/helpers/uniform.hpp>
 #include <gh/shaders.hpp>
 
+namespace
+{
+
+GLenum toGlDrawMode(DrawMode mode)
+{
+  switch (mode) {
+    case DrawMode::Triangles:
+      return GL_TRIANGLES;
+    case DrawMode::Lines:
+      return GL_LINES;
+    case DrawMode::LineStrip:
+      return GL_LINE_STRIP;
+    case DrawMode::LineLoop:
+      return GL_LINE_LOOP;
+    case DrawMode::Points:
+      return GL_POINTS;
+  }
+  return GL_TRIANGLES;
+}
+
+} // namespace
+
 class Scene::Renderer
 {
 public:
@@ -46,7 +68,7 @@ private:
   std::unique_ptr<VAO> createVAO(
     const std::vector<Vertex>& vertices,
     const std::vector<unsigned int>& indices,
-    GLenum usage
+    BufferUsage usage
   );
   const VAO& getVAO(const std::shared_ptr<const Mesh>& mesh);
   const VAO& getDynamicVAO(const std::shared_ptr<DynamicMesh>& mesh);
@@ -55,6 +77,7 @@ private:
   Uniform uModel;
   Uniform uViewProjection;
   Uniform uColor;
+  Uniform uLit;
   Uniform uSunDirection;
   Uniform uSunColor;
   Uniform uAmbient;
@@ -70,6 +93,7 @@ Scene::Renderer::Renderer()
     uModel("uModel", program),
     uViewProjection("uViewProjection", program),
     uColor("uColor", program),
+    uLit("uLit", program),
     uSunDirection("uSunDirection", program),
     uSunColor("uSunColor", program),
     uAmbient("uAmbient", program)
@@ -119,10 +143,15 @@ void Scene::Renderer::drawLeaf(const Leaf& leaf)
 
   if (leaf.getDynamicMesh()) {
     const std::shared_ptr<DynamicMesh>& dynamicMesh = leaf.getDynamicMesh();
+    const DrawMode drawMode = dynamicMesh->getDrawMode();
     const VAO& vao = getDynamicVAO(dynamicMesh);
     vao.bind();
+    uLit.set(drawMode == DrawMode::Triangles ? 1 : 0);
+    if (drawMode == DrawMode::Points) {
+      glPointSize(3.0f);
+    }
     glDrawElements(
-      GL_TRIANGLES,
+      toGlDrawMode(drawMode),
       static_cast<GLsizei>(dynamicMesh->getIndices().size()),
       GL_UNSIGNED_INT,
       nullptr
@@ -131,10 +160,15 @@ void Scene::Renderer::drawLeaf(const Leaf& leaf)
   }
 
   const std::shared_ptr<const Mesh>& mesh = leaf.getMesh();
+  const DrawMode drawMode = mesh->drawMode;
   const VAO& vao = getVAO(mesh);
   vao.bind();
+  uLit.set(drawMode == DrawMode::Triangles ? 1 : 0);
+  if (drawMode == DrawMode::Points) {
+    glPointSize(3.0f);
+  }
   glDrawElements(
-    GL_TRIANGLES,
+    toGlDrawMode(drawMode),
     static_cast<GLsizei>(mesh->indices.size()),
     GL_UNSIGNED_INT,
     nullptr
@@ -144,7 +178,7 @@ void Scene::Renderer::drawLeaf(const Leaf& leaf)
 std::unique_ptr<VAO> Scene::Renderer::createVAO(
   const std::vector<Vertex>& vertices,
   const std::vector<unsigned int>& indices,
-  GLenum usage
+  BufferUsage usage
 )
 {
   const VAO::BufferData vertexData{
@@ -177,7 +211,7 @@ const VAO& Scene::Renderer::getVAO(const std::shared_ptr<const Mesh>& mesh)
     return *found->second.vao;
   }
 
-  auto vao = createVAO(mesh->vertices, mesh->indices, GL_STATIC_DRAW);
+  auto vao = createVAO(mesh->vertices, mesh->indices, BufferUsage::StaticDraw);
   CachedMesh cached{ mesh, std::move(vao) };
   auto inserted = meshes.emplace(key, std::move(cached));
   return *inserted.first->second.vao;
@@ -191,7 +225,7 @@ const VAO& Scene::Renderer::getDynamicVAO(const std::shared_ptr<DynamicMesh>& me
     auto vao = createVAO(
       mesh->getVertices(),
       mesh->getIndices(),
-      GL_DYNAMIC_DRAW
+      BufferUsage::DynamicDraw
     );
     CachedDynamicMesh cached;
     cached.mesh = mesh;
@@ -223,12 +257,12 @@ const VAO& Scene::Renderer::getDynamicVAO(const std::shared_ptr<DynamicMesh>& me
     cached.vao->getVBOs()[0].uploadData(
       vertices.data(),
       vertices.size() * sizeof(Vertex),
-      GL_DYNAMIC_DRAW
+      BufferUsage::DynamicDraw
     );
     cached.vao->getEBO().uploadData(
       indices.data(),
       indices.size() * sizeof(unsigned int),
-      GL_DYNAMIC_DRAW
+      BufferUsage::DynamicDraw
     );
     cached.vertexCount = vertices.size();
     cached.indexCount = indices.size();

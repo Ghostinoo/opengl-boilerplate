@@ -44,10 +44,20 @@ struct Vertex
   Vec3 normal;
 };
 
+enum class DrawMode
+{
+  Triangles,
+  Lines,
+  LineStrip,
+  LineLoop,
+  Points
+};
+
 struct Mesh
 {
   std::vector<Vertex> vertices;
   std::vector<unsigned int> indices;
+  DrawMode drawMode = DrawMode::Triangles;
 };
 ```
 
@@ -61,10 +71,36 @@ Procedural factories validate their arguments and throw
 | `makeSphereMesh(float radius, int segments = 32)` | UV sphere centered at the origin, `segments` around (minimum 3). |
 | `makeCylinderMesh(float radius, float height, int segments = 32)` | Cylinder centered at the origin, axis along +Z. |
 | `makePlaneMesh(const Vec3& size)` | Rectangle in the local XY plane at z = 0, dimensions `size.x` by `size.y`, normal +Z (single-sided). |
+| `makeLineMesh(const std::vector<Vec3>& points, bool closed = false)` | Polyline through `points` (at least 2); open (`LineStrip`) or closed (`LineLoop`). |
+| `makeLineSegmentsMesh(const std::vector<Vec3>& points)` | Independent line segments; `points` are endpoint pairs (even count, at least 2); `Lines`. |
+| `makePointCloudMesh(const std::vector<Vec3>& points)` | Points cloud (at least 1 point); `Points`. |
 
-All primitives are closed/indexed triangle meshes with unit-length outward
-normals (sphere poles contain degenerate triangles at the duplicated pole
-ring).
+The Box/Sphere/Cylinder/Plane factories produce closed indexed triangle meshes
+with unit-length outward normals (sphere poles contain degenerate triangles at
+the duplicated pole ring). The line and point factories produce non-triangle
+draw modes.
+
+### Lines and points
+
+`DrawMode` selects how a geometry's index list is drawn: `Triangles`
+(`GL_TRIANGLES`), `Lines` (`GL_LINES`), `LineStrip` (`GL_LINE_STRIP`),
+`LineLoop` (`GL_LINE_LOOP`) or `Points` (`GL_POINTS`). Primitives and loaded
+meshes are `Triangles`; the line/point factories above produce the other
+modes. The index list of a line/point mesh is simply `0, 1, 2, ...`; the
+vertex normal is unused (`(0, 0, 1)`).
+
+The scene shader draws lines and points **unlit** (their color is used
+directly) and triangle geometry lit. Lines are 1 pixel wide; points are drawn
+at 3 pixels (`glPointSize(3)`). There are no grid/axis convenience factories
+yet; compose them from `makeLineMesh` / `makeLineSegmentsMesh`.
+
+```cpp
+std::vector<Vec3> trajectory = { { 0, 0, 0 }, { 1, 0, 0 }, { 1, 1, 0 } };
+node.add(makeLineMesh(trajectory), { .color = { 0.2f, 0.8f, 1.0f, 1.0f } });
+node.add(makePointCloudMesh({ { 0, 0, 1 }, { 0.5f, 0, 1.5f } }), {
+  .color = { 1.0f, 0.85f, 0.2f, 1.0f }
+});
+```
 
 ### `DynamicMesh`
 
@@ -76,7 +112,11 @@ to the leaf:
 class DynamicMesh
 {
 public:
-  DynamicMesh(std::vector<Vertex> newVertices, std::vector<unsigned int> newIndices);
+  DynamicMesh(
+    std::vector<Vertex> newVertices,
+    std::vector<unsigned int> newIndices,
+    DrawMode newDrawMode = DrawMode::Triangles
+  );
 
   void setVertices(std::vector<Vertex> newVertices);
   void setIndices(std::vector<unsigned int> newIndices);
@@ -84,14 +124,17 @@ public:
 
   const std::vector<Vertex>& getVertices() const;
   const std::vector<unsigned int>& getIndices() const;
+  DrawMode getDrawMode() const;
   std::uint64_t getRevision() const;
 };
 ```
 
-- A dynamic mesh is indexed triangle geometry (index count must be a multiple
-  of 3); vertices and indices must be non-empty and every index must be in
-  range. Invalid input throws `exc::scene::InvalidSceneArgumentError` and
-  leaves the previous geometry untouched.
+- A dynamic mesh is indexed geometry with a fixed `DrawMode` (set at
+  construction). Vertices and indices must be non-empty and every index must
+  be in range; for `Triangles` the index count must be a multiple of 3 and for
+  `Lines` it must be even. Invalid input throws
+  `exc::scene::InvalidSceneArgumentError` and leaves the previous geometry
+  untouched.
 - Each successful setter bumps `getRevision()`. The renderer notices the
   revision on the next `Scene::draw`:
   - same vertex and index counts: the existing GPU buffers are updated with
@@ -283,13 +326,15 @@ public:
   Normals use the model matrix's rotation, which is valid because scene
   transforms are rigid (no scale).
 - The renderer caches one VAO/VBO/EBO per unique `Mesh` pointer (static,
-  `GL_STATIC_DRAW`) and one per unique `DynamicMesh` pointer (dynamic,
-  `GL_DYNAMIC_DRAW`), and owns the scene `ShaderProgram`. Static meshes are
-  uploaded once; dynamic meshes are updated on revision change as described
-  above. Cache entries live until the `Scene` is destroyed (no removal/pruning
-  yet). `Scene` can be constructed and configured without a context; the first
-  `draw` creates those GL objects, so destroy the `Scene` while the GL context
-  is still current (before `managers::window::destroy`).
+  `BufferUsage::StaticDraw`) and one per unique `DynamicMesh` pointer (dynamic,
+  `BufferUsage::DynamicDraw`), and owns the scene `ShaderProgram`. Static
+  meshes are uploaded once; dynamic meshes are updated on revision change as
+  described above. Cache entries live until the `Scene` is destroyed (no
+  removal/pruning yet). `Scene` can be constructed and configured without a
+  context; the first `draw` creates those GL objects. `managers::Window` owns
+  the GL context, so declare it before the `Scene`; the `Scene` is then
+  destroyed first. For each leaf `uLit` is set to 0 for lines/points and 1 for
+  triangles.
 - `Scene` is non-copyable and movable (`noexcept`); moving keeps node addresses
   valid. Drawing is depth-tested with no sorting, blending or shadows.
 
@@ -344,28 +389,27 @@ public:
 class FreeCameraController
 {
 public:
-  void update(Camera& camera, float dt);
+  void update(Camera& camera, managers::Window& window, float dt);
   void setMoveSpeed(float newMoveSpeed);
   void setMouseSensitivity(float newMouseSensitivity);
   void setYawPitch(float newYaw, float newPitch);
 };
 ```
 
-Free-fly camera. `update(camera, dt)` consumes the frame's input and updates
-the camera pose:
+Free-fly camera. `update(camera, window, dt)` consumes the frame's input from
+`window` and updates the camera pose:
 
 - W/S move forward/backward along the view direction, A/D strafe left/right.
 - Shift moves up and Ctrl moves down along world +Z / -Z (left and right
   variants both work).
 - Mouse movement rotates the view only while the cursor is captured; the
   controller does not capture it itself — call
-  `managers::window::setCursorCaptured(true)` (and `false` to release).
+  `window.setCursorCaptured(true)` (and `false` to release).
 - `(yaw, pitch) = (0, 0)` looks along world +Y with world +Z up. Positive pitch
   looks up; pitch is clamped to ±89 degrees.
 - Defaults: move speed 3 units/s, mouse sensitivity 0.0025 rad/pixel. `dt` is
   in seconds and must not be negative. Call `update` before drawing and call
-  `managers::window::update()` every frame so button and mouse events are
-  current.
+  `window.update()` every frame so button and mouse events are current.
 
 ### `FollowCameraController`
 
@@ -375,7 +419,7 @@ class FollowCameraController
 public:
   explicit FollowCameraController(const RigidNode& targetNode, float initialDistance = 5.0f);
 
-  void update(Camera& camera);
+  void update(Camera& camera, managers::Window& window);
   void setDistance(float newDistance);
   void setYawPitch(float newYaw, float newPitch);
   void setMouseSensitivity(float newSensitivity);
@@ -384,20 +428,22 @@ public:
 
 Node-follow camera. The camera lives in the target node's frame: it orbits the
 node's origin, with its local up equal to the target frame's +Z, and follows
-every translation/rotation of the node. `update(camera)` consumes the frame's
-input, recomputes the camera pose from the target's current world matrix and
-leaves the camera's projection unchanged. Call it after updating node
-transforms and before drawing. The target node must outlive the controller.
+every translation/rotation of the node. `update(camera, window)` consumes the frame's
+input from `window`, recomputes the camera pose from the target's current world
+matrix and leaves the camera's projection unchanged. Call it after updating
+node transforms and before drawing. The target node must outlive the
+controller.
 
 - Scroll wheel zooms: `distance *= 0.9^scroll`, clamped to [0.1, 1000].
 - Dragging with the left mouse button (only while the cursor is not captured)
-  orbits: horizontal movement changes yaw, vertical movement changes pitch;
-  pitch is clamped to ±89 degrees.
+  orbits: horizontal movement changes yaw; dragging downward raises the camera
+  (tilts the view down) and dragging upward lowers it (vertical orbit is
+  inverted relative to free-look). Pitch is clamped to ±89 degrees.
 - Defaults: distance 5, yaw 45 degrees, pitch 30 degrees, mouse sensitivity
   0.005 rad/pixel. `setDistance` requires a positive distance; `setYawPitch`
   clamps the pitch.
-- Like the free camera, it requires an initialized window (input state) and
-  `managers::window::update()` each frame.
+- Like the free camera, it takes a `managers::Window&` for input; call
+  `window.update()` each frame.
 
 ## Example
 
@@ -406,7 +452,7 @@ transforms and before drawing. The target node must outlive the controller.
 #include <gh/helpers/managers.hpp>
 #include <gh/scene.hpp>
 
-// Window already initialized by managers::window::init.
+managers::Window window(800, 600, "Scene example", false);
 Scene scene;
 Camera camera;
 camera.setPerspective(1.04719755f, 800.0f / 600.0f, 0.1f, 100.0f);
@@ -432,10 +478,10 @@ ground.add(Primitive::Plane, {
   .size = { 8.0f, 8.0f, 1.0f }
 });
 
-while (!managers::window::shouldClose()) {
+while (!window.shouldClose()) {
   pendulum.setRotation(Quat::fromAxisAngle({ 0.0f, 1.0f, 0.0f }, angle));
   scene.draw(camera);
-  managers::window::update();
+  window.update();
 }
 ```
 
@@ -446,26 +492,26 @@ This is the demo in `src/main.cpp` (the angle comes from a sine wave there).
 ```cpp
 // Free-fly camera:
 FreeCameraController freeCamera;
-managers::window::setCursorCaptured(true);
+window.setCursorCaptured(true);
 camera.setPosition({ 0.0f, -4.0f, 2.0f });
 
 double previousTime = glfwGetTime();
-while (!managers::window::shouldClose()) {
+while (!window.shouldClose()) {
   const double now = glfwGetTime();
-  freeCamera.update(camera, static_cast<float>(now - previousTime));
+  freeCamera.update(camera, window, static_cast<float>(now - previousTime));
   previousTime = now;
 
   scene.draw(camera);
-  managers::window::update();
+  window.update();
 }
 
 // Node-follow camera on the pendulum node:
 FollowCameraController follow(pendulum, 4.0f);
-while (!managers::window::shouldClose()) {
+while (!window.shouldClose()) {
   pendulum.setRotation(Quat::fromAxisAngle({ 0.0f, 1.0f, 0.0f }, angle));
-  follow.update(camera);
+  follow.update(camera, window);
   scene.draw(camera);
-  managers::window::update();
+  window.update();
 }
 ```
 
@@ -473,7 +519,7 @@ while (!managers::window::shouldClose()) {
 
 | Exception | Raised when |
 |---|---|
-| `exc::scene::InvalidSceneArgumentError` | Non-positive primitive dimensions, fewer than 3 segments, null or empty leaf mesh, null `DynamicMesh`, empty/non-triangle/out-of-range `DynamicMesh` geometry, invalid camera perspective arguments, degenerate `lookAt`, invalid controller settings (speed, sensitivity, distance, negative `dt`). |
+| `exc::scene::InvalidSceneArgumentError` | Non-positive primitive dimensions, fewer than 3 segments, invalid line/point inputs (too few points, odd segment count, empty point cloud), null or empty leaf mesh, null `DynamicMesh`, empty/out-of-range `DynamicMesh` geometry or wrong index count for its draw mode, invalid camera perspective arguments, degenerate `lookAt`, invalid controller settings (speed, sensitivity, distance, negative `dt`). |
 | `exc::scene::MeshLoadError` | OBJ/STL file cannot be opened, is malformed, or contains no usable triangles (including degenerate-only STL files). |
 | `exc::shaders::ShaderCreationError` / `ShaderCompilationError` / `ShaderProgramLinkingError` | The scene shaders cannot be loaded, compiled or linked when the renderer is first created. |
 | `exc::shaders::LocationNotFoundInProgramError` | A scene shader is missing an attribute/uniform the renderer expects (should not happen with the shipped `shaders/scene.*`). |
@@ -486,19 +532,21 @@ All derive from `exc::base::AppError`; see [Exceptions](exceptions.md).
   bindings and the follow-camera orbit semantics are project defaults (P5/P6,
   pending owner confirmation). There is no key to toggle cursor capture.
 - No node/leaf removal, naming, lookup, visibility or scaling.
-- Primitives: Box, Sphere, Cylinder, Plane only; no lines, grids or axes yet.
+- Primitives: Box, Sphere, Cylinder, Plane, lines (strip/loop/segments) and
+  point clouds. Lines are unlit 1-pixel lines and points are 3 pixels; there
+  are no line-width/point-size controls and no grid/axes helpers yet.
 - Fixed lighting: one directional sun + ambient; no point lights, specular,
   shadows, textures or transparency sorting; face culling is disabled.
 - The scene `Vertex` has no UVs and the scene shader has no samplers;
   `Texture` is a low-level module only (see [Textures](textures.md)).
-- `Scene::draw` does not set the viewport; `managers::window` keeps it at the
+- `Scene::draw` does not set the viewport; `managers::Window` keeps it at the
   framebuffer size (initialized and updated on resize). Camera aspect ratios
   are not synchronized automatically. `Scene::draw` does not reset GL state
   after drawing.
 - Shader paths are relative to the working directory.
 - No frustum culling; world matrices are recomputed per leaf each draw.
-- Dynamic meshes are indexed triangle geometry only; topology/draw modes
-  (lines, points) and automatic normal recomputation are not supported.
+- Dynamic meshes keep a fixed `DrawMode` chosen at construction; no triangle
+  strips/fans or adjacency modes; normals are not recomputed automatically.
 
 ## Related
 

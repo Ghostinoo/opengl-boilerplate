@@ -138,7 +138,8 @@ sampler.set(0);   // sets the sampler uniform to texture unit 0
 
 All derive from `exc::base::AppError`; see [Exceptions](exceptions.md). GL
 errors from invalid enum combinations (e.g. a casted wrapping value) are not
-checked by the wrapper; a debug callback is still planned.
+checked by the wrapper; in non-`NDEBUG` builds `managers::Window` enables GL
+debug output that prints driver diagnostics to stderr.
 
 ## Current limits
 

@@ -21,7 +21,6 @@ class Shader
 private:
   GLuint id = 0;
   bool compiled = false;
-  GLuint attachedTo = 0;
   ShaderType type = ShaderType(0);
   std::vector<std::string> sources;
 

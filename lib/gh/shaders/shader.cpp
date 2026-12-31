@@ -88,41 +88,33 @@ void Shader::attach(GLuint programID)
     throw ShaderCompilationError("Cannot attach a shader that has not been compiled");
   }
   glAttachShader(programID, id);
-  attachedTo = programID;
 }
 
 Shader::Shader(Shader&& other) noexcept
 {
   id = other.id;
   compiled = other.compiled;
-  attachedTo = other.attachedTo;
   type = other.type;
   sources = std::move(other.sources);
 
   other.id = 0;
   other.compiled = false;
-  other.attachedTo = 0;
 }
 
 Shader& Shader::operator=(Shader&& other) noexcept
 {
   if (this != &other) {
     if (id != 0) {
-      if (attachedTo != 0) {
-        glDetachShader(attachedTo, id);
-      }
       glDeleteShader(id);
     }
 
     id = other.id;
     compiled = other.compiled;
-    attachedTo = other.attachedTo;
     type = other.type;
     sources = std::move(other.sources);
 
     other.id = 0;
     other.compiled = false;
-    other.attachedTo = 0;
   }
   return *this;
 }
@@ -148,9 +140,6 @@ Shader::~Shader() noexcept
 {
   if (id == 0) {
     return;
-  }
-  if (attachedTo != 0) {
-    glDetachShader(attachedTo, id);
   }
   glDeleteShader(id);
 }

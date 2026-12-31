@@ -50,6 +50,7 @@ partially built objects (constructors delete what they created before throwing).
 |---|---|---|
 | `GLFW_INITIALIZATION_FAILED` | `0x0000` | `exc::gl::GLFWInitializationError` |
 | `GLFW_ISNT_INITIALIZED` | `0x0001` | `exc::gl::GLFWNotInitialized` |
+| `INVALID_WINDOW_ARGUMENT` | `0x0002` | `exc::gl::InvalidWindowArgumentError` |
 | `GLAD_INITIALIZATION_FAILED` | `0x0100` | `exc::gl::GLADInitializationError` |
 | `BUFFER_TYPE_NOT_SUPPORTED` | `0x0200` | `exc::buffers::BufferTypeNotSupported` |
 | `INVALID_VERTEX_ATTRIBUTE` | `0x0201` | `exc::buffers::InvalidVertexAttribute` |
@@ -70,11 +71,15 @@ loc = std::source_location::current())`. Ranges are reserved per domain: GL
 
 ### `exc::gl` — `<gh/exceptions/gl.hpp>`
 
-- `GLFWInitializationError` — window manager already initialized, GLFW
-  initialization or window creation failed.
-- `GLFWNotInitialized` — a window function was used before `init` or after
-  `destroy`.
-- `GLADInitializationError` — GLAD failed to load the GL function pointers.
+- `GLFWInitializationError` — a `managers::Window` already exists, GLFW
+  initialization failed, or window creation failed; the message includes the
+  last GLFW error description.
+- `InvalidWindowArgumentError` — zero window width/height, null window name, or
+  an empty key callback.
+- `GLFWNotInitialized` — a method was called on a moved-from
+  `managers::Window`.
+- `GLADInitializationError` — GLAD failed to load the GL function pointers
+  during `managers::Window` construction.
 
 ### `exc::buffers` — `<gh/exceptions/buffers.hpp>`
 
@@ -124,5 +129,6 @@ loc = std::source_location::current())`. Ranges are reserved per domain: GL
 ## Current limits
 
 - GL error checking is not automatic: only conditions validated by the wrappers
-  are reported. A debug callback is planned.
+  are reported. In non-`NDEBUG` builds `managers::Window` installs a GL debug
+  callback that prints driver diagnostics to stderr.
 - No exception is thrown from destructors or move operations.

@@ -192,3 +192,63 @@ std::shared_ptr<const Mesh> makeCylinderMesh(float radius, float height, int seg
 
   return std::make_shared<Mesh>(std::move(mesh));
 }
+
+std::shared_ptr<const Mesh> makeLineMesh(const std::vector<Vec3>& points, bool closed)
+{
+  if (points.size() < 2) {
+    throw exc::scene::InvalidSceneArgumentError(
+      "Line needs at least 2 points"
+    );
+  }
+  Mesh mesh;
+  mesh.drawMode = closed ? DrawMode::LineLoop : DrawMode::LineStrip;
+  mesh.vertices.reserve(points.size());
+  mesh.indices.reserve(points.size());
+  for (const Vec3& point : points) {
+    mesh.vertices.push_back({ point, { 0.0f, 0.0f, 1.0f } });
+  }
+  for (std::size_t i = 0; i < points.size(); ++i) {
+    mesh.indices.push_back(static_cast<unsigned int>(i));
+  }
+  return std::make_shared<Mesh>(std::move(mesh));
+}
+
+std::shared_ptr<const Mesh> makeLineSegmentsMesh(const std::vector<Vec3>& points)
+{
+  if (points.size() < 2 || points.size() % 2 != 0) {
+    throw exc::scene::InvalidSceneArgumentError(
+      "Line segments need an even number of points (pairs), at least 2"
+    );
+  }
+  Mesh mesh;
+  mesh.drawMode = DrawMode::Lines;
+  mesh.vertices.reserve(points.size());
+  mesh.indices.reserve(points.size());
+  for (const Vec3& point : points) {
+    mesh.vertices.push_back({ point, { 0.0f, 0.0f, 1.0f } });
+  }
+  for (std::size_t i = 0; i < points.size(); ++i) {
+    mesh.indices.push_back(static_cast<unsigned int>(i));
+  }
+  return std::make_shared<Mesh>(std::move(mesh));
+}
+
+std::shared_ptr<const Mesh> makePointCloudMesh(const std::vector<Vec3>& points)
+{
+  if (points.empty()) {
+    throw exc::scene::InvalidSceneArgumentError(
+      "Point cloud needs at least 1 point"
+    );
+  }
+  Mesh mesh;
+  mesh.drawMode = DrawMode::Points;
+  mesh.vertices.reserve(points.size());
+  mesh.indices.reserve(points.size());
+  for (const Vec3& point : points) {
+    mesh.vertices.push_back({ point, { 0.0f, 0.0f, 1.0f } });
+  }
+  for (std::size_t i = 0; i < points.size(); ++i) {
+    mesh.indices.push_back(static_cast<unsigned int>(i));
+  }
+  return std::make_shared<Mesh>(std::move(mesh));
+}

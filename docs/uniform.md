@@ -71,9 +71,11 @@ color.set(Vec4{ 1.0f, 0.5f, 0.0f, 1.0f });
 - Uniforms do not need the program to be current for `set()`, but drawing still
   needs `program.use()`.
 - `set()` has no return value; if GL rejects the value type, the error is only
-  visible through GL error checking/debug output (not wired yet).
+  visible through GL error checking or the debug output enabled in
+  non-`NDEBUG` builds by `managers::Window`.
 - Only the types listed above are supported: no uniform arrays, no
-  `unsigned int`/`double`/`mat3`, no texture samplers yet.
+  `unsigned int`/`double`/`mat3`. Texture samplers are set as ints with
+  `set(int)` (texture unit), see [Textures](textures.md).
 
 ## Errors
 

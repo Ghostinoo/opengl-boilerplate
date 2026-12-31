@@ -9,7 +9,8 @@ namespace
 
 void validateGeometry(
   const std::vector<Vertex>& vertices,
-  const std::vector<unsigned int>& indices
+  const std::vector<unsigned int>& indices,
+  DrawMode drawMode
 )
 {
   if (vertices.empty()) {
@@ -22,9 +23,14 @@ void validateGeometry(
       "Dynamic mesh needs at least one index"
     );
   }
-  if (indices.size() % 3 != 0) {
+  if (drawMode == DrawMode::Triangles && indices.size() % 3 != 0) {
     throw exc::scene::InvalidSceneArgumentError(
-      "Dynamic mesh index count must be a multiple of 3 (triangles)"
+      "Dynamic triangle mesh index count must be a multiple of 3"
+    );
+  }
+  if (drawMode == DrawMode::Lines && indices.size() % 2 != 0) {
+    throw exc::scene::InvalidSceneArgumentError(
+      "Dynamic line list index count must be even"
     );
   }
   for (unsigned int index : indices) {
@@ -40,24 +46,26 @@ void validateGeometry(
 
 DynamicMesh::DynamicMesh(
   std::vector<Vertex> newVertices,
-  std::vector<unsigned int> newIndices
+  std::vector<unsigned int> newIndices,
+  DrawMode newDrawMode
 )
+  : drawMode(newDrawMode)
 {
-  validateGeometry(newVertices, newIndices);
+  validateGeometry(newVertices, newIndices, newDrawMode);
   vertices = std::move(newVertices);
   indices = std::move(newIndices);
 }
 
 void DynamicMesh::setVertices(std::vector<Vertex> newVertices)
 {
-  validateGeometry(newVertices, indices);
+  validateGeometry(newVertices, indices, drawMode);
   vertices = std::move(newVertices);
   ++revision;
 }
 
 void DynamicMesh::setIndices(std::vector<unsigned int> newIndices)
 {
-  validateGeometry(vertices, newIndices);
+  validateGeometry(vertices, newIndices, drawMode);
   indices = std::move(newIndices);
   ++revision;
 }
@@ -67,7 +75,7 @@ void DynamicMesh::setGeometry(
   std::vector<unsigned int> newIndices
 )
 {
-  validateGeometry(newVertices, newIndices);
+  validateGeometry(newVertices, newIndices, drawMode);
   vertices = std::move(newVertices);
   indices = std::move(newIndices);
   ++revision;
@@ -81,6 +89,11 @@ const std::vector<Vertex>& DynamicMesh::getVertices() const
 const std::vector<unsigned int>& DynamicMesh::getIndices() const
 {
   return indices;
+}
+
+DrawMode DynamicMesh::getDrawMode() const
+{
+  return drawMode;
 }
 
 std::uint64_t DynamicMesh::getRevision() const

@@ -7,6 +7,20 @@
 
 #include <gh/math.hpp>
 
+namespace managers
+{
+class Window;
+}
+
+enum class DrawMode
+{
+  Triangles,
+  Lines,
+  LineStrip,
+  LineLoop,
+  Points
+};
+
 struct Vertex
 {
   Vec3 position;
@@ -17,12 +31,16 @@ struct Mesh
 {
   std::vector<Vertex> vertices;
   std::vector<unsigned int> indices;
+  DrawMode drawMode = DrawMode::Triangles;
 };
 
 std::shared_ptr<const Mesh> makeBoxMesh(const Vec3& size);
 std::shared_ptr<const Mesh> makeSphereMesh(float radius, int segments = 32);
 std::shared_ptr<const Mesh> makeCylinderMesh(float radius, float height, int segments = 32);
 std::shared_ptr<const Mesh> makePlaneMesh(const Vec3& size);
+std::shared_ptr<const Mesh> makeLineMesh(const std::vector<Vec3>& points, bool closed = false);
+std::shared_ptr<const Mesh> makeLineSegmentsMesh(const std::vector<Vec3>& points);
+std::shared_ptr<const Mesh> makePointCloudMesh(const std::vector<Vec3>& points);
 
 std::shared_ptr<const Mesh> loadObjMesh(const std::string& path);
 std::shared_ptr<const Mesh> loadStlMesh(const std::string& path);
@@ -32,10 +50,15 @@ class DynamicMesh
 private:
   std::vector<Vertex> vertices;
   std::vector<unsigned int> indices;
+  DrawMode drawMode = DrawMode::Triangles;
   std::uint64_t revision = 0;
 
 public:
-  DynamicMesh(std::vector<Vertex> newVertices, std::vector<unsigned int> newIndices);
+  DynamicMesh(
+    std::vector<Vertex> newVertices,
+    std::vector<unsigned int> newIndices,
+    DrawMode newDrawMode = DrawMode::Triangles
+  );
 
   void setVertices(std::vector<Vertex> newVertices);
   void setIndices(std::vector<unsigned int> newIndices);
@@ -46,6 +69,7 @@ public:
 
   const std::vector<Vertex>& getVertices() const;
   const std::vector<unsigned int>& getIndices() const;
+  DrawMode getDrawMode() const;
   std::uint64_t getRevision() const;
 };
 
@@ -203,7 +227,7 @@ private:
   float mouseSensitivity = 0.0025f;
 
 public:
-  void update(Camera& camera, float dt);
+  void update(Camera& camera, managers::Window& window, float dt);
 
   void setMoveSpeed(float newMoveSpeed);
   void setMouseSensitivity(float newMouseSensitivity);
@@ -225,7 +249,7 @@ private:
 public:
   explicit FollowCameraController(const RigidNode& targetNode, float initialDistance = 5.0f);
 
-  void update(Camera& camera);
+  void update(Camera& camera, managers::Window& window);
 
   void setDistance(float newDistance);
   void setYawPitch(float newYaw, float newPitch);

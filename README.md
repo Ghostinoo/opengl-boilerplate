@@ -7,8 +7,9 @@
 
 A small, evolving OpenGL boilerplate for quickly drawing automation projects
 (e.g. robots). It bundles a custom helper library (`gh`) with math, a scene
-layer (rigid nodes, geometry leaves, primitives, a manual camera and basic sun
-lighting) and lower-level helpers for shaders, buffers and window management.
+layer (rigid nodes, geometry leaves, primitives, lines/points, OBJ/STL
+loading, cameras and basic sun lighting) and lower-level helpers for shaders,
+buffers, textures and a RAII window.
 
 > **Status:** Early development. APIs and structure may change. Not ready for production use.
 
@@ -19,8 +20,10 @@ draws it with the helpers here. The simulation model and its time step stay in
 application code. The library provides window/context setup, GLSL shader
 loading, buffer/VAO creation, math, the scene layer and an exception hierarchy.
 The scene layer covers rigid-node transforms, procedural primitives
-(box/sphere/cylinder/plane), one directional sun plus ambient light and a
-manual camera. Camera controllers and textures are still to come.
+(box/sphere/cylinder/plane plus lines and point clouds), one directional sun
+plus ambient light and manual/free/follow cameras. Textures are available
+through the low-level `Texture` wrapper; the scene shader does not sample
+them yet.
 
 ## Requirements
 
@@ -33,6 +36,20 @@ manual camera. Camera controllers and textures are still to come.
 ## Documentation
 
 API documentation lives in [docs/README.md](docs/README.md).
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `lib/gh/` | Helper library: scene, math, buffers, shaders, textures, window, exceptions |
+| `src/` | Main demo (`main.cpp`, inverted pendulum) |
+| `examples/` | Runnable API examples and sample assets (`make examples`) |
+| `shaders/` | GLSL shaders (`scene.*`, `textured.*`, `base.*`) |
+| `docs/` | Hand-written API documentation |
+| `extlib/` | GLAD |
+
+For a complete walkthrough see the [quick start](docs/README.md#quick-start-scene-layer)
+and the [examples](examples/README.md).
 
 ## Build
 
@@ -69,6 +86,9 @@ shows. Run them from the repository root; both need OpenGL 4.6.
 - [x] Window input state (keys, mouse, scroll, cursor capture)
 - [x] Dynamic geometry updates (buffer sub-data)
 - [x] OBJ and STL mesh loaders
+- [x] Line and point primitives
+- [x] RAII window, default vsync and multiple key callbacks
+- [x] GLFW error reporting and debug-build GL debug output
 - [ ] Textured materials in the scene layer
 - [ ] A lot of things
 

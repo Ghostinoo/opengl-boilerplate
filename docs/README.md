@@ -9,13 +9,13 @@ lower-level modules remain available for custom rendering.
 
 | Page | What it covers |
 |---|---|
-| [Scene](scene.md) | `Scene`, `RigidNode`, `Leaf`, `Mesh`/`DynamicMesh`, primitives, OBJ/STL loaders, `Camera`, camera controllers, sun lighting |
+| [Scene](scene.md) | `Scene`, `RigidNode`, `Leaf`, `Mesh`/`DynamicMesh`, primitives, lines/points, OBJ/STL loaders, `Camera`, camera controllers, sun lighting |
 | [Math](math.md) | `Vec2`, `Vec3`, `Vec4`, `Quat`, `Mat4` |
 | [Uniform](uniform.md) | `Uniform` (scalar, vector and matrix uniform setters) |
 | [Textures](textures.md) | `Texture` (2D), `TextureFormat`, `TextureFilter`, `TextureWrapping` |
 | [Shaders](shaders.md) | `Shader`, `ShaderProgram`, `ShaderType` |
-| [Buffers and VAOs](buffers.md) | `BaseBuffer`, `VBO`, `EBO`, `VAO`, `BufferDataType` |
-| [Window](managers.md) | `managers::window` (GLFW window and GL context) |
+| [Buffers and VAOs](buffers.md) | `BaseBuffer`, `VBO`, `EBO`, `VAO`, `BufferDataType`, `BufferUsage` |
+| [Window](managers.md) | `managers::Window` (GLFW window, GL context, input, error reporting) |
 | [Exceptions](exceptions.md) | `AppError`, error codes and domain exceptions |
 
 See the limits sections in the module pages for current scene, camera and
@@ -39,7 +39,7 @@ Complete program, matching the demo in `src/main.cpp` in structure:
 int main()
 {
   try {
-    managers::window::init(800, 600, "My window", false);
+    managers::Window window(800, 600, "My window", false);
 
     Scene scene;
     Camera camera;
@@ -66,35 +66,34 @@ int main()
       .size = { 8.0f, 8.0f, 1.0f }
     });
 
-    while (!managers::window::shouldClose()) {
+    while (!window.shouldClose()) {
       const float angle = 0.5f * static_cast<float>(std::sin(glfwGetTime()));
       pendulum.setRotation(Quat::fromAxisAngle({ 0.0f, 1.0f, 0.0f }, angle));
 
       scene.draw(camera);
-      managers::window::update();
+      window.update();
     }
   } catch (const exc::base::AppError& e) {
     std::cerr << e.fullInfo() << std::endl;
     return -1;
   }
 
-  managers::window::destroy();
   return 0;
 }
 ```
 
 Rules that hold for every module:
 
-- A current OpenGL context is required before creating any GL object or
-  calling `Scene::draw`. Create the window first. `Scene` can be configured
-  without a context; its first `draw` creates the renderer and GL resources.
-  Destroy GL-owning objects (including `Scene`) before `managers::window::destroy`.
+- Construct `managers::Window` before any GL object or `Scene`. It is RAII:
+  declare it before the objects that use GL so it is destroyed after them;
+  exceptions unwind and close it automatically.
+- The scene graph and math are CPU-only; `Scene` creates its GL objects on the
+  first `draw`, and `Texture`/shader/buffer objects need the context created by
+  `Window`.
 - Shader paths are relative to the working directory; run from the repository
-  root. The scene uses `shaders/scene.vert` and `shaders/scene.frag`; the
-  low-level demo shaders are `shaders/base.vert` and `shaders/base.frag`.
-- All helpers are single-threaded. Owning types are non-copyable; scene
-  nodes/leaves do not move, while `Scene` and the low-level GL wrappers are
-  movable.
+  root. The scene uses `shaders/scene.vert` and `shaders/scene.frag`.
+- All helpers are single-threaded. Resource-owning types are non-copyable and
+  movable unless documented otherwise; scene nodes/leaves never move.
 - Failures are thrown as `exc::base::AppError` subclasses (see
   [Exceptions](exceptions.md)).
 

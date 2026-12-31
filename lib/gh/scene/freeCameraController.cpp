@@ -22,7 +22,7 @@ float clampPitch(float pitch)
 
 } // namespace
 
-void FreeCameraController::update(Camera& camera, float dt)
+void FreeCameraController::update(Camera& camera, managers::Window& window, float dt)
 {
   if (dt < 0.0f) {
     throw exc::scene::InvalidSceneArgumentError(
@@ -30,9 +30,9 @@ void FreeCameraController::update(Camera& camera, float dt)
     );
   }
 
-  const Vec2 cursorDelta = managers::window::consumeCursorDelta();
-  managers::window::consumeScrollDelta();
-  if (managers::window::isCursorCaptured()) {
+  const Vec2 cursorDelta = window.consumeCursorDelta();
+  window.consumeScrollDelta();
+  if (window.isCursorCaptured()) {
     yaw -= cursorDelta.x * mouseSensitivity;
     pitch = clampPitch(pitch - cursorDelta.y * mouseSensitivity);
   }
@@ -47,24 +47,24 @@ void FreeCameraController::update(Camera& camera, float dt)
   const Vec3 forward = rotate(rotation, { 0.0f, 0.0f, -1.0f });
   const Vec3 right = rotate(rotation, { 1.0f, 0.0f, 0.0f });
 
-  if (managers::window::isKeyDown(GLFW_KEY_W)) {
+  if (window.isKeyDown(GLFW_KEY_W)) {
     move += forward;
   }
-  if (managers::window::isKeyDown(GLFW_KEY_S)) {
+  if (window.isKeyDown(GLFW_KEY_S)) {
     move -= forward;
   }
-  if (managers::window::isKeyDown(GLFW_KEY_A)) {
+  if (window.isKeyDown(GLFW_KEY_A)) {
     move -= right;
   }
-  if (managers::window::isKeyDown(GLFW_KEY_D)) {
+  if (window.isKeyDown(GLFW_KEY_D)) {
     move += right;
   }
-  if (managers::window::isKeyDown(GLFW_KEY_LEFT_SHIFT)
-      || managers::window::isKeyDown(GLFW_KEY_RIGHT_SHIFT)) {
+  if (window.isKeyDown(GLFW_KEY_LEFT_SHIFT)
+      || window.isKeyDown(GLFW_KEY_RIGHT_SHIFT)) {
     move += { 0.0f, 0.0f, 1.0f };
   }
-  if (managers::window::isKeyDown(GLFW_KEY_LEFT_CONTROL)
-      || managers::window::isKeyDown(GLFW_KEY_RIGHT_CONTROL)) {
+  if (window.isKeyDown(GLFW_KEY_LEFT_CONTROL)
+      || window.isKeyDown(GLFW_KEY_RIGHT_CONTROL)) {
     move -= { 0.0f, 0.0f, 1.0f };
   }
 

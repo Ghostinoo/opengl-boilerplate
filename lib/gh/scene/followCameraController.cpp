@@ -35,19 +35,20 @@ FollowCameraController::FollowCameraController(const RigidNode& targetNode, floa
   setDistance(initialDistance);
 }
 
-void FollowCameraController::update(Camera& camera)
+void FollowCameraController::update(Camera& camera, managers::Window& window)
 {
-  const Vec2 cursorDelta = managers::window::consumeCursorDelta();
-  const float scrollDelta = managers::window::consumeScrollDelta();
+  const Vec2 cursorDelta = window.consumeCursorDelta();
+  const float scrollDelta = window.consumeScrollDelta();
 
   if (scrollDelta != 0.0f) {
     distance *= std::pow(zoomFactor, scrollDelta);
     distance = clampDistance(distance, minDistance, maxDistance);
   }
-  if (!managers::window::isCursorCaptured()
-      && managers::window::isMouseButtonDown(GLFW_MOUSE_BUTTON_LEFT)) {
+  if (!window.isCursorCaptured()
+      && window.isMouseButtonDown(GLFW_MOUSE_BUTTON_LEFT)) {
     yaw -= cursorDelta.x * mouseSensitivity;
-    pitch = clampPitch(pitch - cursorDelta.y * mouseSensitivity);
+    // Dragging down raises the orbit camera (the view tilts down).
+    pitch = clampPitch(pitch + cursorDelta.y * mouseSensitivity);
   }
 
   const Mat4 nodeWorld = target->getWorldMatrix();

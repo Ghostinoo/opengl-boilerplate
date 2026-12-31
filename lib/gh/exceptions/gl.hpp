@@ -41,4 +41,15 @@ public:
   }
 };
 
+class InvalidWindowArgumentError : public base::AppError
+{
+public:
+  explicit InvalidWindowArgumentError(
+    const std::string& message,
+    std::source_location loc = std::source_location::current()
+  ) : base::AppError(message, base::INVALID_WINDOW_ARGUMENT, loc)
+  {
+  }
+};
+
 } // namespace exc::gl

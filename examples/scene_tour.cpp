@@ -52,7 +52,7 @@ std::vector<Vertex> dynamicQuad(float length)
 int main()
 {
   try {
-    managers::window::init(WINDOW_WIDTH, WINDOW_HEIGHT, "Scene tour", false);
+    managers::Window window(WINDOW_WIDTH, WINDOW_HEIGHT, "Scene tour", false);
     printControls();
 
     Scene scene;
@@ -123,6 +123,47 @@ int main()
     display.setPosition({ -2.0f, -1.2f, 0.02f });
     display.add(dynamicMesh, { .color = { 0.20f, 0.80f, 0.60f, 1.0f } });
 
+    std::vector<Vec3> ringPoints;
+    for (int i = 0; i < 64; ++i) {
+      const float angle = 2.0f * PI * static_cast<float>(i) / 64.0f;
+      ringPoints.push_back({
+        1.6f * std::cos(angle),
+        1.6f * std::sin(angle),
+        0.02f
+      });
+    }
+    RigidNode& ring = scene.rigid();
+    ring.add(makeLineMesh(ringPoints, true), {
+      .color = { 0.35f, 0.75f, 1.0f, 1.0f }
+    });
+
+    RigidNode& axes = scene.rigid();
+    axes.setPosition({ -2.0f, -1.2f, 0.05f });
+    axes.add(makeLineSegmentsMesh({ { 0.0f, 0.0f, 0.0f }, { 0.8f, 0.0f, 0.0f } }), {
+      .color = { 1.0f, 0.25f, 0.20f, 1.0f }
+    });
+    axes.add(makeLineSegmentsMesh({ { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.8f, 0.0f } }), {
+      .color = { 0.25f, 0.90f, 0.35f, 1.0f }
+    });
+    axes.add(makeLineSegmentsMesh({ { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.8f } }), {
+      .color = { 0.30f, 0.50f, 1.0f, 1.0f }
+    });
+
+    std::vector<Vec3> cloudPoints;
+    for (int i = 0; i < 24; ++i) {
+      const float t = static_cast<float>(i) / 23.0f;
+      const float angle = 5.0f * t;
+      cloudPoints.push_back({
+        2.0f + 0.5f * std::cos(angle),
+        -1.4f + 0.5f * std::sin(angle),
+        0.1f + t
+      });
+    }
+    RigidNode& cloud = scene.rigid();
+    cloud.add(makePointCloudMesh(cloudPoints), {
+      .color = { 1.0f, 0.85f, 0.25f, 1.0f }
+    });
+
     FollowCameraController followCamera(arm, 5.0f);
     FreeCameraController freeCamera;
     CameraMode cameraMode = CameraMode::Follow;
@@ -134,33 +175,33 @@ int main()
     const auto startTime = std::chrono::steady_clock::now();
     auto previousTime = startTime;
 
-    while (!managers::window::shouldClose()) {
+    while (!window.shouldClose()) {
       const auto now = std::chrono::steady_clock::now();
       const float dt = std::chrono::duration<float>(now - previousTime).count();
       previousTime = now;
       const float elapsed = std::chrono::duration<float>(now - startTime).count();
 
-      const bool one = managers::window::isKeyDown(GLFW_KEY_1);
-      const bool two = managers::window::isKeyDown(GLFW_KEY_2);
-      const bool three = managers::window::isKeyDown(GLFW_KEY_3);
+      const bool one = window.isKeyDown(GLFW_KEY_1);
+      const bool two = window.isKeyDown(GLFW_KEY_2);
+      const bool three = window.isKeyDown(GLFW_KEY_3);
       if (one && !previousOne) {
         cameraMode = CameraMode::Free;
-        managers::window::setCursorCaptured(true);
-        managers::window::consumeCursorDelta();
-        managers::window::consumeScrollDelta();
+        window.setCursorCaptured(true);
+        window.consumeCursorDelta();
+        window.consumeScrollDelta();
         camera.setPosition({ 0.0f, -4.0f, 2.0f });
         std::cout << "camera: free\n";
       } else if (two && !previousTwo) {
         cameraMode = CameraMode::Follow;
-        managers::window::setCursorCaptured(false);
-        managers::window::consumeCursorDelta();
-        managers::window::consumeScrollDelta();
+        window.setCursorCaptured(false);
+        window.consumeCursorDelta();
+        window.consumeScrollDelta();
         std::cout << "camera: follow\n";
       } else if (three && !previousThree) {
         cameraMode = CameraMode::Manual;
-        managers::window::setCursorCaptured(false);
-        managers::window::consumeCursorDelta();
-        managers::window::consumeScrollDelta();
+        window.setCursorCaptured(false);
+        window.consumeCursorDelta();
+        window.consumeScrollDelta();
         camera.lookAt({ 4.0f, -5.0f, 3.0f }, { 0.0f, 0.0f, 1.0f });
         std::cout << "camera: manual\n";
       }
@@ -176,21 +217,20 @@ int main()
       );
 
       if (cameraMode == CameraMode::Free) {
-        freeCamera.update(camera, dt);
+        freeCamera.update(camera, window, dt);
       } else if (cameraMode == CameraMode::Follow) {
-        followCamera.update(camera);
+        followCamera.update(camera, window);
       }
 
       scene.draw(camera);
-      managers::window::update();
+      window.update();
     }
 
-    managers::window::setCursorCaptured(false);
+    window.setCursorCaptured(false);
   } catch (const exc::base::AppError& e) {
     std::cerr << e.fullInfo() << std::endl;
     return -1;
   }
 
-  managers::window::destroy();
   return 0;
 }

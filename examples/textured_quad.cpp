@@ -21,7 +21,7 @@ constexpr int WINDOW_HEIGHT = 600;
 int main()
 {
   try {
-    managers::window::init(WINDOW_WIDTH, WINDOW_HEIGHT, "Textured quad", false);
+    managers::Window window(WINDOW_WIDTH, WINDOW_HEIGHT, "Textured quad", false);
 
     ShaderProgram program({
       { ShaderType::Vertex, { "shaders/textured.vert" } },
@@ -41,10 +41,12 @@ int main()
           { "aPos", BufferDataType::Float, 3 },
           { "aUV", BufferDataType::Float, 2 }
         },
-        .bufferData = { vertices, sizeof(vertices), GL_STATIC_DRAW }
+        .bufferData = { vertices, sizeof(vertices), BufferUsage::StaticDraw }
       }
     };
-    const VAO::BufferData eboConfig = { indices, sizeof(indices), GL_STATIC_DRAW };
+    const VAO::BufferData eboConfig = {
+      indices, sizeof(indices), BufferUsage::StaticDraw
+    };
     VAO vao(program, vboConfigs, eboConfig);
 
     const std::vector<unsigned char> pixels = {
@@ -67,7 +69,7 @@ int main()
     Uniform sampler("uTexture", program);
     sampler.set(0);
 
-    while (!managers::window::shouldClose()) {
+    while (!window.shouldClose()) {
       glClearColor(0.06f, 0.07f, 0.09f, 1.0f);
       glClear(GL_COLOR_BUFFER_BIT);
 
@@ -76,13 +78,12 @@ int main()
       texture.bind(0);
       glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr);
 
-      managers::window::update();
+      window.update();
     }
   } catch (const exc::base::AppError& e) {
     std::cerr << e.fullInfo() << std::endl;
     return -1;
   }
 
-  managers::window::destroy();
   return 0;
 }

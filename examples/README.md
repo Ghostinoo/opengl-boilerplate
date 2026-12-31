@@ -22,16 +22,21 @@ binaries too.
 
 Shows the high-level scene layer:
 
-- window setup and clean shutdown;
+- RAII `managers::Window` setup (default vsync, error/debug reporting) and
+  clean shutdown;
 - `Scene` background/sun/ambient settings, `Camera` perspective and `lookAt`;
 - a rigid-node hierarchy: ground plane, stand, a rotating arm with a sphere at
   its tip, loaded OBJ (`examples/assets/cube.obj`) and STL
   (`examples/assets/tetra.stl`) props, and a `DynamicMesh` quad whose vertices
   change every frame;
+- line/point primitives: a closed ground ring (`makeLineMesh`), colored
+  coordinate axes (`makeLineSegmentsMesh`) and a point cloud
+  (`makePointCloudMesh`);
 - all three camera modes, switched at runtime:
   - `1` — free camera: `W`/`A`/`S`/`D`, `Shift` up, `Ctrl` down, mouse look;
     the cursor is captured while in this mode;
-  - `2` — follow camera on the arm node: left-drag orbits, scroll wheel zooms;
+  - `2` — follow camera on the arm node: left-drag orbits (drag down raises the
+    camera), scroll wheel zooms;
   - `3` — fixed manual camera (`lookAt` pose);
   - `Esc` quits.
 

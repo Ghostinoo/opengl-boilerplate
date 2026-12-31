@@ -36,9 +36,14 @@ BaseBuffer& BaseBuffer::operator=(BaseBuffer&& other) noexcept
   return *this;
 }
 
-void BaseBuffer::uploadData(const void* data, std::size_t dataSize, GLenum usage) const
+void BaseBuffer::uploadData(const void* data, std::size_t dataSize, BufferUsage usage) const
 {
-  glNamedBufferData(id, static_cast<GLsizeiptr>(dataSize), data, usage);
+  glNamedBufferData(
+    id,
+    static_cast<GLsizeiptr>(dataSize),
+    data,
+    static_cast<GLenum>(usage)
+  );
   byteSize = dataSize;
 }
 

@@ -38,8 +38,10 @@ Multiple paths form one GLSL source: only the first file should contain the
 | `void attach(GLuint programID)` | Attaches the shader to a program. The shader must be compiled first. |
 
 The class is non-copyable and movable (`noexcept`); a moved-from object is
-empty (`getID() == 0`) and can be destroyed safely. The destructor detaches the
-shader if it is attached and deletes it.
+empty (`getID() == 0`) and can be destroyed safely. The destructor deletes the
+shader; if the shader is still attached to a live program, GL flags it for
+deletion and releases it when the program is deleted (a linked program keeps
+working).
 
 Throws `exc::shaders::ShaderCreationError` if no paths are given, the GL
 object cannot be created, or a file cannot be opened/read; throws
@@ -83,7 +85,7 @@ Notes:
   `VBO` still looks attributes up by name, so the names must match.
 - Call `use()` before drawing and before setting any uniform.
 - The program constructor requires a current context; create it after
-  `managers::window::init` and destroy it before `managers::window::destroy`.
+  `managers::Window` and destroy it before the window.
 
 ## Example
 

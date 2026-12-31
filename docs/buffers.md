@@ -5,9 +5,10 @@ Direct State Access for setup and updates; drawing uses a bound VAO.
 
 Ownership: `BaseBuffer`, `VBO`, `EBO` and `VAO` own their GL objects, are
 non-copyable and movable (`noexcept`), and delete their GL objects on
-destruction. Destroy them while the context is still current (before
-`managers::window::destroy`). Data passed to constructors is copied into GL
-memory immediately; the source arrays only need to live for the call.
+destruction. Destroy them while the context is still current (declare them
+after the `managers::Window` that owns it). Data passed to constructors is
+copied into GL memory immediately; the source arrays only need to live for the
+call.
 
 ## `BufferDataType`
 
@@ -34,11 +35,22 @@ Packed types require `count == 4` and always occupy one 4-byte word.
 `UnsignedInt`; other types ignore it. `Double` uses
 `glVertexArrayAttribLFormat`. `normalized` applies to the float format.
 
+## `BufferUsage`
+
+Upload usage hint (`glNamedBufferData`), mapped to the corresponding GL usage
+value:
+
+| Value | GL usage |
+|---|---|
+| `BufferUsage::StaticDraw` | `GL_STATIC_DRAW` |
+| `BufferUsage::DynamicDraw` | `GL_DYNAMIC_DRAW` |
+| `BufferUsage::StreamDraw` | `GL_STREAM_DRAW` |
+
 ## `BaseBuffer`
 
 ```cpp
 BaseBuffer();                       // creates the GL buffer
-void uploadData(const void* data, std::size_t dataSize, GLenum usage) const;
+void uploadData(const void* data, std::size_t dataSize, BufferUsage usage) const;
 void updateData(const void* data, std::size_t dataSize, std::size_t offset = 0) const;
 std::size_t getSize() const noexcept;
 GLuint getID() const noexcept;
@@ -46,8 +58,7 @@ GLuint getID() const noexcept;
 
 `uploadData` calls `glNamedBufferData`: it reallocates the buffer store and
 copies `dataSize` bytes from `data`, recording the new size (`getSize()`).
-`usage` is a GL usage hint such as `GL_STATIC_DRAW`, `GL_DYNAMIC_DRAW` or
-`GL_STREAM_DRAW`.
+`usage` is a `BufferUsage` hint (`StaticDraw`, `DynamicDraw` or `StreamDraw`).
 
 `updateData` calls `glNamedBufferSubData`: it writes `dataSize` bytes at byte
 `offset` into the existing store without reallocating. A zero `dataSize` is a
@@ -103,7 +114,7 @@ struct BufferData
 {
   const void* data = nullptr;
   std::size_t size = 0;
-  GLenum usage = GL_STATIC_DRAW;
+  BufferUsage usage = BufferUsage::StaticDraw;
 };
 
 struct VertexBufferConfig
@@ -151,14 +162,16 @@ const unsigned int indices[] = { 0, 1, 2 };
 const std::vector<VAO::VertexBufferConfig> vboConfigs = {
   {
     .attributes = { { "aPos", BufferDataType::Float, 3 } },
-    .bufferData = { vertices, sizeof(vertices), GL_STATIC_DRAW }
+    .bufferData = { vertices, sizeof(vertices), BufferUsage::StaticDraw }
   },
   {
     .attributes = { { "aColor", BufferDataType::Float, 3 } },
-    .bufferData = { colors, sizeof(colors), GL_STATIC_DRAW }
+    .bufferData = { colors, sizeof(colors), BufferUsage::StaticDraw }
   }
 };
-const VAO::BufferData eboConfig = { indices, sizeof(indices), GL_STATIC_DRAW };
+const VAO::BufferData eboConfig = {
+  indices, sizeof(indices), BufferUsage::StaticDraw
+};
 
 ShaderProgram program({
   { ShaderType::Vertex, {"shaders/base.vert"} },

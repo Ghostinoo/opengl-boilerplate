@@ -39,7 +39,6 @@ ShaderProgram::ShaderProgram(std::map<ShaderType, std::vector<std::string>> sour
       throw ShaderProgramLinkingError("Failed to link shader program:\n" + infoLog);
     }
   } catch (...) {
-    // The shaders' destructors detach them before stack unwinding reaches here.
     glDeleteProgram(id);
     id = 0;
     throw;

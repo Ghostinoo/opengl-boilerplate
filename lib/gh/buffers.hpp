@@ -24,6 +24,13 @@ enum class BufferDataType
   UnsignedIntPacked = GL_UNSIGNED_INT_2_10_10_10_REV
 };
 
+enum class BufferUsage
+{
+  StaticDraw = GL_STATIC_DRAW,
+  DynamicDraw = GL_DYNAMIC_DRAW,
+  StreamDraw = GL_STREAM_DRAW
+};
+
 class BaseBuffer
 {
 protected:
@@ -39,7 +46,7 @@ public:
   BaseBuffer& operator=(BaseBuffer&& other) noexcept;
   ~BaseBuffer() noexcept;
 
-  void uploadData(const void* data, std::size_t dataSize, GLenum usage) const;
+  void uploadData(const void* data, std::size_t dataSize, BufferUsage usage) const;
   void updateData(const void* data, std::size_t dataSize, std::size_t offset = 0) const;
 
   std::size_t getSize() const noexcept
@@ -111,7 +118,7 @@ public:
   {
     const void* data = nullptr;
     std::size_t size = 0;
-    GLenum usage = GL_STATIC_DRAW;
+    BufferUsage usage = BufferUsage::StaticDraw;
   };
 
   struct VertexBufferConfig

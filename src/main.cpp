@@ -11,7 +11,7 @@ constexpr int WINDOW_HEIGHT = 600;
 int main()
 {
   try {
-    managers::window::init(WINDOW_WIDTH, WINDOW_HEIGHT, "OpenGL Window", false);
+    managers::Window window(WINDOW_WIDTH, WINDOW_HEIGHT, "OpenGL Window", false);
 
     Scene scene;
     Camera camera;
@@ -43,19 +43,18 @@ int main()
       .size = { 8.0f, 8.0f, 1.0f }
     });
 
-    while (!managers::window::shouldClose()) {
+    while (!window.shouldClose()) {
       // Demo simulation state: a pendulum swinging about a horizontal axis.
       const float angle = 0.5f * static_cast<float>(std::sin(glfwGetTime()));
       pendulum.setRotation(Quat::fromAxisAngle({ 0.0f, 1.0f, 0.0f }, angle));
 
       scene.draw(camera);
-      managers::window::update();
+      window.update();
     }
   } catch (const exc::base::AppError& e) {
     std::cerr << e.fullInfo() << std::endl;
     return -1;
   }
 
-  managers::window::destroy();
   return 0;
 }
