@@ -1,108 +1,101 @@
-
 #pragma once
 
-#include <vector>
+#include <cstddef>
 #include <string>
+#include <vector>
+
 #include <glad/glad.h>
 
 #include <gh/shaders.hpp>
 
-
 enum class BufferDataType {
-  FLOAT = GL_FLOAT,
-  DOUBLE = GL_DOUBLE,
-  BYTE = GL_BYTE,
-  UNSIGNED_BYTE = GL_UNSIGNED_BYTE,
-  SHORT = GL_SHORT,
-  UNSIGNED_SHORT = GL_UNSIGNED_SHORT,
-  INT = GL_INT,
-  UNSIGNED_INT = GL_UNSIGNED_INT,
-  HALF_FLOAT = GL_HALF_FLOAT,
-  FIXED = GL_FIXED,
-  INT_PACKED = GL_INT_2_10_10_10_REV,
-  UNSIGNED_INT_PACKED = GL_UNSIGNED_INT_2_10_10_10_REV  
+  Float = GL_FLOAT,
+  Double = GL_DOUBLE,
+  Byte = GL_BYTE,
+  UnsignedByte = GL_UNSIGNED_BYTE,
+  Short = GL_SHORT,
+  UnsignedShort = GL_UNSIGNED_SHORT,
+  Int = GL_INT,
+  UnsignedInt = GL_UNSIGNED_INT,
+  HalfFloat = GL_HALF_FLOAT,
+  Fixed = GL_FIXED,
+  IntPacked = GL_INT_2_10_10_10_REV,
+  UnsignedIntPacked = GL_UNSIGNED_INT_2_10_10_10_REV
 };
-
 
 class BaseBuffer
 {
 protected:
-  unsigned int id;
+  GLuint id = 0;
 
 public:
-  explicit BaseBuffer();
+  BaseBuffer();
 
   BaseBuffer(const BaseBuffer& other) = delete;
   BaseBuffer& operator=(const BaseBuffer& other) = delete;
   BaseBuffer(BaseBuffer&& other) noexcept;
   BaseBuffer& operator=(BaseBuffer&& other) noexcept;
+  ~BaseBuffer() noexcept;
 
-  void uploadData(const void* data, size_t size, unsigned int usage) const;
-  unsigned int getID() const { return id; }
-
-  ~BaseBuffer();
+  void uploadData(const void* data, std::size_t size, GLenum usage) const;
+  GLuint getID() const noexcept { return id; }
 };
-
 
 class VBO : public BaseBuffer
 {
 public:
   struct Attribute {
     std::string name;
-    BufferDataType type = BufferDataType::FLOAT;
+    BufferDataType type = BufferDataType::Float;
     int count = 1; // range [1, 4]
-    int location = -1;
     bool normalized = false;
     bool keepAsInteger = false;
   };
 
-  explicit VBO(
-    ShaderProgram& shaderProgram,
-    const std::vector<Attribute>& attributes
-  );
+  VBO(const ShaderProgram& shaderProgram, const std::vector<Attribute>& attributes);
 
-  void bindToVAO(unsigned int vaoID, unsigned int bindingIndex) const;
-  void enableAttributes(unsigned int vaoID) const;
+  void bindToVAO(GLuint vaoID, GLuint bindingIndex) const;
+  void enableAttributes(GLuint vaoID) const;
 
 private:
-  struct rawAttribute {
-    int count;
-    unsigned int type;
-    bool normalized;
-    unsigned int offset;
-    unsigned int enablingFuncType; // range [0, 2]
-      // 0 -> glVertexArrayAttribFormat
-      // 1 -> glVertexArrayAttribIFormat
-      // 2 -> glVertexArrayAttribLFormat
-    unsigned int location;
+  enum class FormatKind {
+    Float,
+    Integer,
+    Double
   };
 
-  std::vector<rawAttribute> attributes;
-  int stride;
-};
+  struct RawAttribute {
+    int count = 0;
+    GLenum type = 0;
+    bool normalized = false;
+    GLuint offset = 0;
+    FormatKind format = FormatKind::Float;
+    GLuint location = 0;
+  };
 
+  std::vector<RawAttribute> attributes;
+  GLsizei stride = 0;
+};
 
 class EBO : public BaseBuffer
 {
 public:
   using BaseBuffer::BaseBuffer;
-  void bindToVAO(unsigned int vaoID) const;
+  void bindToVAO(GLuint vaoID) const;
 };
-
 
 class VAO
 {
 private:
-  unsigned int id;
+  GLuint id = 0;
   std::vector<VBO> vbos;
   EBO ebo;
 
 public:
-
   struct BufferData {
-    const void* data;
-    size_t size;
-    unsigned int usage;
+    const void* data = nullptr;
+    std::size_t size = 0;
+    GLenum usage = GL_STATIC_DRAW;
   };
 
   struct VertexBufferConfig {
@@ -110,8 +103,8 @@ public:
     BufferData bufferData;
   };
 
-  explicit VAO(
-    ShaderProgram& shaderProgram,
+  VAO(
+    const ShaderProgram& shaderProgram,
     const std::vector<VertexBufferConfig>& vboConstructors,
     const BufferData& eboData
   );
@@ -124,8 +117,8 @@ public:
 
   void bind() const { glBindVertexArray(id); }
 
-  unsigned int getID() const { return id; }
-  
+  GLuint getID() const noexcept { return id; }
+
   const EBO& getEBO() const { return ebo; }
   const std::vector<VBO>& getVBOs() const { return vbos; }
 };

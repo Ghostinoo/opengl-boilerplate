@@ -1,0 +1,109 @@
+# Exceptions
+
+Header: `<gh/exceptions.hpp>` aggregates all domain headers. Every library
+failure is reported by throwing a subclass of `exc::base::AppError`.
+
+## `exc::base::AppError`
+
+```cpp
+class AppError : public std::runtime_error
+{
+public:
+  explicit AppError(
+    const std::string& message,
+    AppErrorCode code,
+    std::source_location loc = std::source_location::current()
+  );
+
+  const std::source_location& getLocation() const noexcept;
+  AppErrorCode getCode() const noexcept;
+  std::string fullInfo() const;
+};
+```
+
+- `message` is the human-readable failure description (`what()`).
+- `code` is one of the `AppErrorCode` values below.
+- `loc` defaults to the throw site thanks to `std::source_location::current()`;
+  derived exception constructors expose the same defaulted parameter.
+- `getLocation()` returns that source location.
+- `getCode()` returns the error code.
+- `fullInfo()` returns `message [file:line]` for logging at the application
+  boundary.
+
+Catch at the application boundary:
+
+```cpp
+try {
+  // initialize window, load shaders, build buffers, run the loop
+} catch (const exc::base::AppError& e) {
+  std::cerr << e.fullInfo() << std::endl;
+  return -1;
+}
+```
+
+The library never catches its own `AppError`; it unwinds and cleans up
+partially built objects (constructors delete what they created before throwing).
+
+## Error codes and exception classes
+
+| `AppErrorCode` | Value | Exception class |
+|---|---|---|
+| `GLFW_INITIALIZATION_FAILED` | `0x0000` | `exc::gl::GLFWInitializationError` |
+| `GLFW_ISNT_INITIALIZED` | `0x0001` | `exc::gl::GLFWNotInitialized` |
+| `GLAD_INITIALIZATION_FAILED` | `0x0100` | `exc::gl::GLADInitializationError` |
+| `BUFFER_TYPE_NOT_SUPPORTED` | `0x0200` | `exc::buffers::BufferTypeNotSupported` |
+| `INVALID_VERTEX_ATTRIBUTE` | `0x0201` | `exc::buffers::InvalidVertexAttribute` |
+| `SHADER_CREATION_ERROR` | `0x0300` | `exc::shaders::ShaderCreationError` |
+| `SHADER_COMPILATION_ERROR` | `0x0301` | `exc::shaders::ShaderCompilationError` |
+| `SHADER_PROGRAM_LINKING_ERROR` | `0x0302` | `exc::shaders::ShaderProgramLinkingError` |
+| `LOCATION_NOT_FOUND_IN_PROGRAM` | `0x0303` | `exc::shaders::LocationNotFoundInProgramError` |
+| `TEXTURE_CREATION_ERROR` | `0x0400` | `exc::textures::TextureCreationError` |
+
+All exception classes take `(const std::string& message, std::source_location
+loc = std::source_location::current())`. Ranges are reserved per domain: GL
+`0x00xx`, buffers `0x02xx`, shaders `0x03xx`, textures `0x04xx`.
+
+### `exc::gl` — `<gh/exceptions/gl.hpp>`
+
+- `GLFWInitializationError` — window manager already initialized, GLFW
+  initialization or window creation failed.
+- `GLFWNotInitialized` — a window function was used before `init` or after
+  `destroy`.
+- `GLADInitializationError` — GLAD failed to load the GL function pointers.
+
+### `exc::buffers` — `<gh/exceptions/buffers.hpp>`
+
+- `BufferTypeNotSupported` — an attribute type is not handled.
+- `InvalidVertexAttribute` — attribute component count outside 1..4, or a packed
+  type without 4 components.
+
+### `exc::shaders` — `<gh/exceptions/shaders.hpp>`
+
+- `ShaderCreationError` — shader/program object creation failure, empty source
+  list, unreadable shader file, or operating on an uninitialized shader.
+- `ShaderCompilationError` — GLSL compile failure, or attaching a shader before
+  compiling it.
+- `ShaderProgramLinkingError` — program link failure.
+- `LocationNotFoundInProgramError` — an attribute/uniform name was not found in
+  the linked program (used by `VBO` and `Uniform`).
+
+### `exc::textures` — `<gh/exceptions/textures.hpp>`
+
+- `TextureCreationError` — reserved for the texture module (not used yet).
+
+## Adding a new exception
+
+1. Pick the next free value in the matching domain range in
+   `lib/gh/exceptions/base.hpp`.
+2. Add a `<What>Error` class deriving from `exc::base::AppError` to the domain
+   header, following the existing pattern (message + defaulted
+   `source_location`, base constructor receives the code).
+3. Throw it at the failure point; include the offending name/path/value in the
+   message.
+4. Document the condition on the relevant API page and in this table.
+
+## Current limits
+
+- GL error checking is not automatic: only conditions validated by the wrappers
+  are reported. A debug callback is planned.
+- No exception is thrown from destructors or move operations.

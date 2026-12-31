@@ -1,19 +1,16 @@
-
 #pragma once
 
 #include <string>
+
+#include <glad/glad.h>
 
 #include <gh/shaders.hpp>
 
 class Uniform
 {
 private:
-  unsigned int loc;
+  GLint loc = -1;
 
 public:
   Uniform(const std::string& name, const ShaderProgram& shaderProgram);
-
-  template <typename T>
-  void set(T value) const;
 };
-
