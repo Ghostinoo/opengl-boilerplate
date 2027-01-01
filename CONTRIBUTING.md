@@ -78,13 +78,19 @@ shaders without a GPU. `make flags` generates `compile_flags.txt` for clangd.
    request description, explain the problem and the approach, list what you
    verified, and mention anything you could not test. Screenshots or short
    clips are welcome for rendering changes.
+   GitHub Actions runs the CPU checks (clean build, examples, `make test`,
+   shader validation and repository checks) on pushes and pull requests;
+   rendering still needs local GPU verification.
 6. **Review.** Maintainers may ask for changes or suggest a different
    approach. Once accepted, the branch is merged into `main` (fast-forward /
    linear history) and deleted.
 
 For maintainers: `main` is the only long-lived branch. Merge accepted changes
 fast-forward, keep linear history, do not force-push `main`, and never rewrite
-already-pushed history.
+already-pushed history. Pushing a `vMAJOR.MINOR.PATCH` tag starts the release
+workflow, which re-runs the clean build/tests/checks and publishes a GitHub
+Release with a source archive and SHA-256 checksum (`.github/workflows/release.yml`);
+only tag a commit whose CI run is green.
 
 ## Commits
 
@@ -107,9 +113,11 @@ already-pushed history.
 ## Verification
 
 CPU-only tests live under `tests/` and run with `make test` (no GL context
-required). There is no CI pipeline or formatter configuration yet; rendering
-and shader behaviour are verified manually. Manual verification is expected
-and should be stated in the pull request. Useful checks:
+required). GitHub Actions runs those tests plus a clean build, examples,
+shader validation and `scripts/check_repo.py` on pushes and pull requests.
+Rendering and shader behaviour are verified manually; there is no formatter
+configuration yet. Manual verification is expected and should be stated in the
+pull request. Useful checks:
 
 ```bash
 make clean && make          # must succeed with no warnings
@@ -117,6 +125,7 @@ make examples               # if you touched library code or examples
 make test                   # CPU tests: math, geometry, loaders, scene, errors
 make -B                     # optional forced rebuild
 git diff --check            # whitespace errors
+python3 scripts/check_repo.py   # links, line endings, whitespace, line length
 
 # Shader changes: validate both stages of every shader pair
 for f in shaders/*.vert; do glslangValidator -S vert "$f"; done
@@ -143,6 +152,7 @@ A pull request is in good shape when:
 - [ ] `make clean && make` is warning-free, and `make examples` succeeds when
       relevant;
 - [ ] `make test` passes, with new/updated checks for pure-logic changes;
+- [ ] `python3 scripts/check_repo.py` passes;
 - [ ] shaders pass `glslangValidator` when touched;
 - [ ] the demo/examples still build and, where possible, run;
 - [ ] docs and examples reflect API/behaviour changes;

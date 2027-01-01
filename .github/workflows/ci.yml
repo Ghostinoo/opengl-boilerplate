@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build-and-test:
+    name: Build, test and check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install build and validation dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            build-essential \
+            libglfw3-dev \
+            libgl-dev \
+            glslang-tools
+
+      - name: Build app (default configuration)
+        run: |
+          set -euo pipefail
+          make clean
+          make
+
+      - name: Build examples
+        run: |
+          set -euo pipefail
+          make examples
+
+      - name: Run CPU tests
+        run: |
+          set -euo pipefail
+          make test
+
+      - name: Validate shaders
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          verts=(shaders/*.vert)
+          frags=(shaders/*.frag)
+          if [ ${#verts[@]} -eq 0 ] && [ ${#frags[@]} -eq 0 ]; then
+            echo "No shader files found under shaders/." >&2
+            exit 1
+          fi
+          for file in "${verts[@]}"; do
+            echo "Validating ${file}"
+            glslangValidator -S vert "${file}"
+          done
+          for file in "${frags[@]}"; do
+            echo "Validating ${file}"
+            glslangValidator -S frag "${file}"
+          done
+
+      - name: Run repository checks
+        run: python3 scripts/check_repo.py
+
+      - name: Build release configuration
+        run: |
+          set -euo pipefail
+          make release

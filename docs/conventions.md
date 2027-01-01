@@ -39,8 +39,12 @@ source of truth for exact signatures; this page explains how we write them.
   local notes (`.agent/`), editor state, caches or other generated files.
 - Versions follow SemVer tags `vMAJOR.MINOR.PATCH`; the project is pre-1.0, so
   tags look like `v0.x.y`. Tags are created on maintainer request when the
-  build passes and the README reflects the state. Do not put version numbers in
-  source until there is a real release need; git tags are the version.
+  build passes and the README reflects the state. Pushing a `v*` tag triggers
+  the release workflow (`.github/workflows/release.yml`), which re-runs the
+  clean build/tests/checks and publishes a GitHub Release with a source archive
+  and SHA-256 checksum; only tag a commit whose CI run is green. Do not put
+  version numbers in source until there is a real release need; git tags are
+  the version.
 - The project is pre-1.0: breaking API cleanups are allowed, but discuss broad
   refactors and public API changes before writing a large patch.
 
@@ -317,10 +321,20 @@ source of truth for exact signatures; this page explains how we write them.
   `DynamicMesh`, scene graph, camera math, error handling); rendering, shader
   execution and controller input loops stay manual, with shader syntax checked
   by `glslangValidator`. Add or update tests when changing that logic.
-- There is no CI pipeline or formatter configuration yet. Do not add a CI
-  workflow or formatting config as a drive-by; discuss it first. Manual
-  verification is expected and should be described in the pull request.
-  Useful checks are listed in
+- CI lives in `.github/workflows/ci.yml` (pushes to `main`, pull requests and
+  manual dispatch): clean build, examples, `make test`, shader validation,
+  `python3 scripts/check_repo.py` and a release-configuration build. The
+  tag-triggered release workflow repeats those checks before publishing.
+  Hosted runners have no OpenGL 4.6 context, so rendering and GPU smoke runs
+  stay local. Do not add new workflows or checks as a drive-by; keep them
+  aligned with the `make` targets and document changes to the workflow.
+- `scripts/check_repo.py` (Python 3 standard library only) checks Markdown
+  links/anchors and code fences, CRLF/LF line endings, trailing whitespace,
+  tabs, and the 100-column limit for C++/GLSL sources. Run it from the
+  repository root before pushing; keep it passing.
+- There is no formatter configuration yet. Do not add a formatting config as a
+  drive-by; discuss it first. Manual verification is expected and should be
+  described in the pull request. Useful checks are listed in
   [CONTRIBUTING.md](../CONTRIBUTING.md#verification).
 - Keep `src/main.cpp` and the examples building whenever a public API changes;
   they are reference usage and act as the smoke test. Shaders and assets are

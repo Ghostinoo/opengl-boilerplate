@@ -4,6 +4,7 @@
 ![C++](https://img.shields.io/badge/C%2B%2B-20-blue)
 ![OpenGL](https://img.shields.io/badge/OpenGL-4.6%2B-green)
 ![Build](https://img.shields.io/badge/build-Makefile-yellow)
+![CI](https://github.com/Ghostinoo/opengl-boilerplate/actions/workflows/ci.yml/badge.svg)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 
 A small, evolving C++20 / OpenGL 4.6 boilerplate for quickly drawing automation
@@ -156,6 +157,20 @@ Header dependencies are tracked automatically (`-MMD -MP`), and new `.cpp`
 files under `lib/gh/` are picked up by the existing wildcard rules. See
 [CONTRIBUTING.md](CONTRIBUTING.md) for the verification checklist.
 
+## Continuous integration and releases
+
+Pushes and pull requests are checked by GitHub Actions
+(`.github/workflows/ci.yml`): clean build, examples, CPU tests (`make test`),
+shader validation with `glslangValidator`, and `python3 scripts/check_repo.py`
+(Markdown links/anchors, line endings, whitespace and code line length).
+Hosted runners have no OpenGL 4.6 context, so rendering and GPU smoke runs stay
+local.
+
+Pushing a version tag matching `v*` runs `.github/workflows/release.yml`: it
+repeats the clean build and checks and publishes a GitHub Release with a source
+archive (`opengl-boilerplate-<tag>-src.tar.gz`) and a SHA-256 checksum.
+Maintainers create tags; see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Current limitations
 
 Known gaps worth knowing before you build on the library (each module page has
@@ -175,9 +190,9 @@ a fuller limits section):
   fallback), mouse/scroll input is polled, and GL errors are reported through
   the debug callback rather than `glGetError` checks. All helpers are
   single-threaded.
-- **Tooling** — CPU tests (`make test`) cover math, geometry, loaders, scene
-  transforms and errors without a GL context; there is no CI pipeline or
-  formatter configuration yet, and rendering/shader checks stay manual.
+- **Tooling** — CPU tests (`make test`) and GitHub Actions CI cover the build,
+  examples, tests, shader validation and repository checks; rendering and GPU
+  smoke runs stay manual, and there is no formatter configuration yet.
 
 ## Possible next steps
 
@@ -187,12 +202,13 @@ issue:
 
 - **Textured scene materials** — UVs in vertices/primitives/OBJ, a per-leaf
   texture material and scene-shader sampling, built on the existing `Texture`.
-- **CI** — a GitHub Actions workflow running the clean build, examples, CPU
-  tests, shader validation and repository checks; GPU smoke runs stay local.
-- **Formatting tooling** — optional `.editorconfig`/`.gitattributes` and
-  `.clang-format` aligned with the conventions; deferred for now.
+- **API review and release** — confirm the remaining provisional defaults
+  (camera bindings, sun/primitive defaults, draw modes, buffer usage), then
+  settle the public API for a first stable release.
 - **Build portability** — `pkg-config` discovery for GLFW, debug/release build
   hygiene and optional sanitizer targets.
+- **Formatting tooling** — optional `.editorconfig`/`.gitattributes` and
+  `.clang-format` aligned with the conventions; deferred for now.
 - **Library growth** — optional buffer/geometry features (16-bit indices,
   non-indexed VAOs, custom strides), scene conveniences (visibility, grids and
   axes, camera aspect updates) and an API review of the remaining provisional

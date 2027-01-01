@@ -27,6 +27,9 @@ Runnable usage examples live in [examples/README.md](../examples/README.md)
 CPU-only tests live in [tests/README.md](../tests/README.md) and run with
 `make test`.
 
+Continuous integration and tag-triggered source releases are configured in
+`.github/workflows/` and described in the [README](../README.md#continuous-integration-and-releases).
+
 Contributor guides: [CONTRIBUTING.md](../CONTRIBUTING.md) for setup, workflow
 and verification, and [conventions.md](conventions.md) for the coding and
 documentation rules.

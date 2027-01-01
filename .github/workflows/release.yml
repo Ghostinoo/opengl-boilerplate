@@ -1,0 +1,146 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  release:
+    name: Build, verify and publish release
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          # Full history and tags: needed to verify the tag commit and to
+          # generate release notes across previous releases.
+          fetch-depth: 0
+
+      - name: Verify tag checkout
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME:?GITHUB_REF_NAME is not set}"
+          if ! git rev-parse -q --verify "refs/tags/${tag}" >/dev/null; then
+            echo "Tag ${tag} is missing from the checkout; full history and tags are required." >&2
+            exit 1
+          fi
+          head_commit="$(git rev-parse HEAD)"
+          tag_commit="$(git rev-list -n 1 "refs/tags/${tag}")"
+          if [ "$head_commit" != "$tag_commit" ]; then
+            echo "Tag ${tag} points to ${tag_commit}, but HEAD is ${head_commit}." >&2
+            exit 1
+          fi
+          echo "Building release ${tag} at ${head_commit}."
+
+      - name: Install build and validation dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            build-essential \
+            libglfw3-dev \
+            libgl-dev \
+            glslang-tools
+
+      - name: Build app (default configuration)
+        run: |
+          set -euo pipefail
+          make clean
+          make
+
+      - name: Build examples
+        run: |
+          set -euo pipefail
+          make examples
+
+      - name: Run CPU tests
+        run: |
+          set -euo pipefail
+          make test
+
+      - name: Validate shaders
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          verts=(shaders/*.vert)
+          frags=(shaders/*.frag)
+          if [ ${#verts[@]} -eq 0 ] && [ ${#frags[@]} -eq 0 ]; then
+            echo "No shader files found under shaders/." >&2
+            exit 1
+          fi
+          for file in "${verts[@]}"; do
+            echo "Validating ${file}"
+            glslangValidator -S vert "${file}"
+          done
+          for file in "${frags[@]}"; do
+            echo "Validating ${file}"
+            glslangValidator -S frag "${file}"
+          done
+
+      - name: Run repository checks
+        run: python3 scripts/check_repo.py
+
+      - name: Build release configuration
+        run: |
+          set -euo pipefail
+          make release
+
+      - name: Create source archive and checksum
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME:?GITHUB_REF_NAME is not set}"
+          if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+            echo "Tracked files changed during the build; refusing to archive." >&2
+            git status --short --untracked-files=no
+            exit 1
+          fi
+          mkdir -p dist
+          archive="dist/opengl-boilerplate-${tag}-src.tar.gz"
+          archive_name="$(basename "${archive}")"
+          git archive --format=tar.gz \
+            --prefix="opengl-boilerplate-${tag}/" \
+            -o "${archive}" HEAD
+          (
+            cd dist
+            sha256sum "${archive_name}" > "${archive_name}.sha256"
+            sha256sum --check "${archive_name}.sha256"
+          )
+          echo "Source archive: ${archive}"
+          cat "${archive}.sha256"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME:?GITHUB_REF_NAME is not set}"
+          archive="dist/opengl-boilerplate-${tag}-src.tar.gz"
+          checksum="${archive}.sha256"
+          for asset in "${archive}" "${checksum}"; do
+            if [ ! -f "${asset}" ]; then
+              echo "Missing release asset: ${asset}" >&2
+              exit 1
+            fi
+          done
+          if gh release view "${tag}" >/dev/null 2>&1; then
+            echo "Release ${tag} already exists; uploading assets with --clobber."
+            gh release upload "${tag}" "${archive}" "${checksum}" --clobber
+          else
+            gh release create "${tag}" "${archive}" "${checksum}" \
+              --verify-tag \
+              --generate-notes \
+              --title "OpenGL Boilerplate ${tag}"
+          fi
