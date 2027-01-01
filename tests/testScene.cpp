@@ -16,6 +16,36 @@ constexpr float PI = 3.14159265358979323846f;
 
 int main()
 {
+  Scene defaultsScene;
+  RigidNode& defaultsRoot = defaultsScene.rigid();
+  Leaf& defaultBox = defaultsRoot.add(Primitive::Box, PrimitiveOptions{});
+  test::checkVec4(defaultBox.getColor(), { 0.8f, 0.8f, 0.8f, 1.0f },
+    "primitive defaults: colour");
+  test::checkMat4(defaultBox.getWorldMatrix(), Mat4{},
+    "primitive defaults: identity transform");
+  test::check(defaultBox.getMesh()->vertices.size() == 24,
+    "primitive defaults: box has 24 vertices");
+  test::check(defaultBox.getMesh()->indices.size() == 36,
+    "primitive defaults: box has 36 indices");
+  test::check(!defaultBox.getTexture(), "primitive defaults: no texture");
+  test::checkVec2(defaultBox.getUVScale(), { 1.0f, 1.0f },
+    "primitive defaults: uvScale");
+  test::checkVec2(defaultBox.getUVOffset(), { 0.0f, 0.0f },
+    "primitive defaults: uvOffset");
+
+  Leaf& defaultSphere = defaultsRoot.add(Primitive::Sphere, PrimitiveOptions{});
+  test::check(defaultSphere.getMesh()->vertices.size() == 561,
+    "primitive defaults: sphere has 32 segments");
+  test::check(defaultSphere.getMesh()->indices.size() == 3072,
+    "primitive defaults: sphere triangle count");
+
+  const std::shared_ptr<const Mesh> defaultPlane = makePlaneMesh({ 1.0f, 1.0f });
+  Leaf& defaultMeshLeaf = defaultsRoot.add(defaultPlane, LeafOptions{});
+  test::checkVec4(defaultMeshLeaf.getColor(), { 0.8f, 0.8f, 0.8f, 1.0f },
+    "leaf defaults: colour");
+  test::checkMat4(defaultMeshLeaf.getWorldMatrix(), Mat4{},
+    "leaf defaults: identity transform");
+
   Scene scene;
   RigidNode& root = scene.rigid();
   root.setPosition({ 1.0f, 2.0f, 3.0f });

@@ -3,8 +3,8 @@
 Header: `<gh/math.hpp>`. Header-only declarations, implementations in
 `lib/gh/math/`. No GL calls and no OpenGL context required.
 
-The module is the math backend for the planned scene layer: vectors,
-quaternions and 4x4 matrices. It has no external dependency.
+The module is the math backend for the scene layer: vectors, quaternions and
+4x4 matrices. It has no external dependency.
 
 ## Conventions
 
@@ -59,8 +59,9 @@ struct Quat { float x = 0; float y = 0; float z = 0; float w = 1; };
 | `Quat operator*(const Quat& a, const Quat& b)` | Composition; `b` is applied first. |
 | `Vec3 rotate(const Quat& q, const Vec3& v)` | Rotates `v` by `q`. |
 
-`Quat::fromEuler` takes radians. The Euler order is a provisional project
-default; if the owner chooses a different order, this is the function to change.
+`Quat::fromEuler` takes radians and uses the roll X → pitch Y → yaw Z order
+described above. Use `Mat4::rotation` or explicit quaternion composition if
+another order is needed.
 
 ## Matrices
 

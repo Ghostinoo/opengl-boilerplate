@@ -160,40 +160,30 @@ void Scene::Renderer::drawLeaf(const Leaf& leaf)
   uModel.set(leaf.getWorldMatrix());
   uColor.set(leaf.getColor());
 
+  const VAO* vao = nullptr;
+  GLsizei indexCount = 0;
+  DrawMode drawMode = DrawMode::Triangles;
   if (leaf.getDynamicMesh()) {
     const std::shared_ptr<DynamicMesh>& dynamicMesh = leaf.getDynamicMesh();
-    const DrawMode drawMode = dynamicMesh->getDrawMode();
-    const VAO& vao = getDynamicVAO(dynamicMesh);
-    vao.bind();
-    uLit.set(drawMode == DrawMode::Triangles ? 1 : 0);
-    applyMaterial(leaf, drawMode);
-    if (drawMode == DrawMode::Points) {
-      glPointSize(3.0f);
-    }
-    glDrawElements(
-      toGlDrawMode(drawMode),
-      static_cast<GLsizei>(dynamicMesh->getIndices().size()),
-      GL_UNSIGNED_INT,
-      nullptr
-    );
-    return;
+    drawMode = dynamicMesh->getDrawMode();
+    vao = &getDynamicVAO(dynamicMesh);
+    indexCount = static_cast<GLsizei>(dynamicMesh->getIndices().size());
+  } else {
+    const std::shared_ptr<const Mesh>& mesh = leaf.getMesh();
+    drawMode = mesh->drawMode;
+    vao = &getVAO(mesh);
+    indexCount = static_cast<GLsizei>(mesh->indices.size());
   }
 
-  const std::shared_ptr<const Mesh>& mesh = leaf.getMesh();
-  const DrawMode drawMode = mesh->drawMode;
-  const VAO& vao = getVAO(mesh);
-  vao.bind();
+  vao->bind();
   uLit.set(drawMode == DrawMode::Triangles ? 1 : 0);
-  applyMaterial(leaf, drawMode);
   if (drawMode == DrawMode::Points) {
     glPointSize(3.0f);
+  } else if (drawMode != DrawMode::Triangles) {
+    glLineWidth(1.0f);
   }
-  glDrawElements(
-    toGlDrawMode(drawMode),
-    static_cast<GLsizei>(mesh->indices.size()),
-    GL_UNSIGNED_INT,
-    nullptr
-  );
+  applyMaterial(leaf, drawMode);
+  glDrawElements(toGlDrawMode(drawMode), indexCount, GL_UNSIGNED_INT, nullptr);
 }
 
 void Scene::Renderer::applyMaterial(const Leaf& leaf, DrawMode drawMode)

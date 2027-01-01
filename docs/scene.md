@@ -29,9 +29,9 @@ to the working directory, so run from the repository root as the demo does).
 - Rigid transforms have no scale. Primitive sizes come from the primitive's
   creation options.
 - Rotation setters accept all three forms: a `Quat`, an Euler-angle `Vec3`
-  (radians; roll X, pitch Y, yaw Z, applied in that order: the provisional P1
-  convention), or a `Mat4` (the rotation part is extracted; the matrix must be
-  a pure rotation). A quaternion is normalized on input.
+  (radians; roll X, pitch Y, yaw Z, applied in that order), or a `Mat4` (the
+  rotation part is extracted; the matrix must be a pure rotation). A quaternion
+  is normalized on input.
 - Transforms take effect immediately; there is no dirty/cache layer.
   `getWorldMatrix()` computes the current world matrix from the tree.
 
@@ -91,9 +91,9 @@ modes. The index list of a line/point mesh is simply `0, 1, 2, ...`; the
 vertex normal is unused (`(0, 0, 1)`).
 
 The scene shader draws lines and points **unlit** (their color is used
-directly) and triangle geometry lit. Lines are 1 pixel wide; points are drawn
-at 3 pixels (`glPointSize(3)`). There are no grid/axis convenience factories
-yet; compose them from `makeLineMesh` / `makeLineSegmentsMesh`.
+directly) and triangle geometry lit. The renderer sets `glLineWidth(1)` for
+line modes and `glPointSize(3)` for points. There are no grid/axis convenience
+factories yet; compose them from `makeLineMesh` / `makeLineSegmentsMesh`.
 
 ```cpp
 std::vector<Vec3> trajectory = { { 0, 0, 0 }, { 1, 0, 0 }, { 1, 1, 0 } };
@@ -331,8 +331,8 @@ public:
 ```
 
 - `add(Primitive, ...)` builds the primitive mesh and returns the new leaf.
-- `add(mesh, LeafOptions{...})` attaches a caller-provided mesh (for future
-  OBJ/STL loaders or shared geometry); the mesh must be non-null and contain
+- `add(mesh, LeafOptions{...})` attaches a caller-provided mesh (for loaded
+  OBJ/STL meshes or shared geometry); the mesh must be non-null and contain
   vertices and indices.
 - `add(dynamicMesh, LeafOptions{...})` attaches a dynamic mesh (non-null); the
   leaf keeps it alive and the renderer follows its revisions.
@@ -445,7 +445,7 @@ public:
   right. The view matrix is the inverse of the camera world transform;
   `setPosition` / `setRotation` therefore behave like a node in translation
   and rotation (the static/manual camera). Rotation overloads accept a `Quat`,
-  an Euler `Vec3` (P1 order) or a `Mat4` pure rotation.
+  an Euler `Vec3` (roll X, pitch Y, yaw Z) or a `Mat4` pure rotation.
 - `lookAt(eye, target, up = +Z)` sets the pose to look from `eye` to `target`.
   `setView` goes the other way and recovers the pose from a rigid view matrix
   (it assumes the matrix is the inverse of a rigid camera transform).
@@ -487,6 +487,9 @@ Free-fly camera. `update(camera, window, dt)` consumes the frame's input from
 - Defaults: move speed 3 units/s, mouse sensitivity 0.0025 rad/pixel. `dt` is
   in seconds and must not be negative. Call `update` before drawing and call
   `window.update()` every frame so button and mouse events are current.
+- `setYawPitch` clamps the pitch to the same ±89 degree range.
+- Movement input is normalized when several keys are held (no diagonal speed
+  boost). Cursor and scroll deltas are consumed each update; scroll is ignored.
 
 ### `FollowCameraController`
 
@@ -517,8 +520,8 @@ outlive the controller.
   (tilts the view down) and dragging upward lowers it (vertical orbit is
   inverted relative to free-look). Pitch is clamped to ±89 degrees.
 - Defaults: distance 5, yaw 45 degrees, pitch 30 degrees, mouse sensitivity
-  0.005 rad/pixel. `setDistance` requires a positive distance; `setYawPitch`
-  clamps the pitch.
+  0.005 rad/pixel. `setDistance` requires a positive distance and clamps to
+  [0.1, 1000]; `setYawPitch` clamps the pitch.
 - Like the free camera, it takes a `managers::Window&` for input; call
   `window.update()` each frame.
 
@@ -620,8 +623,8 @@ All derive from `exc::base::AppError`; see [Exceptions](exceptions.md).
 ## Current limits
 
 - Camera controllers have no smoothing, collision or inertia; their key/mouse
-  bindings and the follow-camera orbit semantics are project defaults (P5/P6,
-  pending owner confirmation). There is no key to toggle cursor capture.
+  bindings and the follow-camera orbit semantics are fixed project defaults.
+  There is no built-in key to toggle cursor capture.
 - No node/leaf removal, naming, lookup, visibility or scaling.
 - Primitives: Box, Sphere, Cylinder, Plane, lines (strip/loop/segments) and
   point clouds. Lines are unlit 1-pixel lines and points are 3 pixels; there

@@ -144,8 +144,8 @@ for f in shaders/*.frag; do glslangValidator -S frag "$f"; done
 - When a change affects an error path, consider exercising it and make sure
   the exception message names the offending file/value.
 - If your change adds a public symbol, update the matching page under `docs/`,
-  the index in `docs/README.md` if you added a page, and the README/TODO status
-  when a capability is user-visible.
+  the index in `docs/README.md` if you added a page, and the README status or
+  limitations when a capability is user-visible.
 
 A pull request is in good shape when:
 
