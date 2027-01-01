@@ -24,6 +24,9 @@ texture limitations. The scene shader does not sample textures yet.
 Runnable usage examples live in [examples/README.md](../examples/README.md)
 (build with `make examples`).
 
+CPU-only tests live in [tests/README.md](../tests/README.md) and run with
+`make test`.
+
 Contributor guides: [CONTRIBUTING.md](../CONTRIBUTING.md) for setup, workflow
 and verification, and [conventions.md](conventions.md) for the coding and
 documentation rules.

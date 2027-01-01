@@ -106,13 +106,15 @@ already-pushed history.
 
 ## Verification
 
-There is no automated test suite, CI pipeline or formatter configuration yet.
-Manual verification is expected and should be stated in the pull request.
-Useful checks:
+CPU-only tests live under `tests/` and run with `make test` (no GL context
+required). There is no CI pipeline or formatter configuration yet; rendering
+and shader behaviour are verified manually. Manual verification is expected
+and should be stated in the pull request. Useful checks:
 
 ```bash
 make clean && make          # must succeed with no warnings
 make examples               # if you touched library code or examples
+make test                   # CPU tests: math, geometry, loaders, scene, errors
 make -B                     # optional forced rebuild
 git diff --check            # whitespace errors
 
@@ -124,6 +126,10 @@ for f in shaders/*.frag; do glslangValidator -S frag "$f"; done
 - Run the demo and/or examples when your change affects runtime behaviour and
   you have an OpenGL 4.6 environment. For docs-only changes, checking links and
   building are usually enough.
+- Add or update CPU tests in `tests/` when you change pure logic (math,
+  loaders, geometry/factories, scene transforms, error handling); see
+  [tests/README.md](tests/README.md). Rendering needs a GL 4.6 context and is
+  checked manually.
 - Verify relative links in Markdown files resolve.
 - Keep the line endings intact: `lib/gh/**` is CRLF, everything else is LF.
 - When a change affects an error path, consider exercising it and make sure
@@ -136,6 +142,7 @@ A pull request is in good shape when:
 
 - [ ] `make clean && make` is warning-free, and `make examples` succeeds when
       relevant;
+- [ ] `make test` passes, with new/updated checks for pure-logic changes;
 - [ ] shaders pass `glslangValidator` when touched;
 - [ ] the demo/examples still build and, where possible, run;
 - [ ] docs and examples reflect API/behaviour changes;
@@ -156,8 +163,9 @@ A pull request is in good shape when:
   demonstrations, not tests.
 - **A bug fix or small improvement.** Add or adjust validation where the
   failure is detected, update docs if behaviour changes, and describe how you
-  reproduced and verified the fix. New failures should use the existing
-  `exc::base::AppError` hierarchy in the correct domain range (see
+  reproduced and verified the fix. Add a CPU test under `tests/` when the
+  behaviour is testable without a GL context. New failures should use the
+  existing `exc::base::AppError` hierarchy in the correct domain range (see
   [docs/exceptions.md](docs/exceptions.md)).
 - **A scene feature or primitive.** Follow the patterns in
   `lib/gh/scene.hpp` and `lib/gh/scene/primitives.cpp`; update
@@ -177,10 +185,10 @@ most likely to trip up a first contribution:
 - **Formatting:** 2 spaces, no tabs, code lines at most 100 columns, braces on
   their own line for namespace/class/struct/enum/function definitions and on
   the same line for control flow, braces mandatory for `if`/`for`/`while`.
-- **Line endings:** `lib/gh/**` uses CRLF; `src/`, `examples/`, `shaders/`,
-  `docs/`, `Makefile`, `README.md`, `CONTRIBUTING.md` and
-  `docs/conventions.md` use LF. Configure your editor per path and do not
-  normalize unrelated files.
+- **Line endings:** `lib/gh/**` uses CRLF; `src/`, `examples/`, `tests/`,
+  `shaders/`, `docs/`, `scripts/`, `.github/`, `Makefile`, `README.md`,
+  `CONTRIBUTING.md` and `docs/conventions.md` use LF. Configure your editor per
+  path and do not normalize unrelated files.
 - **Naming:** PascalCase types, lowerCamelCase functions and variables,
   PascalCase `enum class` values, UPPER_SNAKE_CASE constants and error codes,
   `aName`/`uName`/`vName` in GLSL. `GLuint` for GL names, `GLint` for locations.

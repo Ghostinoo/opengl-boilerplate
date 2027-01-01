@@ -63,6 +63,9 @@ source of truth for exact signatures; this page explains how we write them.
   `textured.vert` / `textured.frag`).
 - Examples: lowercase kebab or simple lowercase name in `examples/`
   (`simple.cpp`, `advanced.cpp`); assets go in `examples/assets/`.
+- Tests: `tests/test<Area>.cpp` (one executable per area, its own `main()`),
+  `tests/testSupport.hpp` for the in-house assertion helpers, and fixtures in
+  `tests/assets/`.
 
 ### Identifiers
 
@@ -241,10 +244,10 @@ source of truth for exact signatures; this page explains how we write them.
   from the initializer or is an iterator; spell types in public API and where it
   aids the reader.
 - **Line endings:** `lib/gh/**` files use **CRLF**; everything else (`src/`,
-  `examples/`, `shaders/`, `docs/`, `README.md`, `CONTRIBUTING.md`,
-  `Makefile`, scripts, assets) uses **LF**. New files follow the line endings
-  of their directory. Configure your editor per path and never rewrite a file
-  just to normalize line endings.
+  `examples/`, `tests/`, `shaders/`, `docs/`, `scripts/`, `.github/`,
+  `README.md`, `CONTRIBUTING.md`, `Makefile`, assets) uses **LF**. New files
+  follow the line endings of their directory. Configure your editor per path
+  and never rewrite a file just to normalize line endings.
 - Formatting is manual. Do not add an auto-formatter configuration or
   drive-by reformat unless the change is specifically about tooling; existing
   files are brought into line when they are next touched for a real reason.
@@ -301,15 +304,23 @@ source of truth for exact signatures; this page explains how we write them.
   discussion.
 - New `.cpp` files under `lib/gh/` are picked up by the existing wildcard
   rules; header dependencies come from `-MMD -MP`. New examples are picked up
-  automatically as `examples/*.cpp` → `bin/examples/<name>`.
+  automatically as `examples/*.cpp` → `bin/examples/<name>`, and new tests as
+  `tests/*.cpp` → `bin/tests/<name>`.
 - `extlib/` is vendored third-party code: do not edit or reformat it. Do not
   add a new third-party dependency (GLM, an image decoder, a test framework, a
   formatting tool, ...) without prior discussion; the math is in-house and the
   loader/texture code avoids dependencies on purpose.
-- There is currently no automated test suite, CI pipeline or formatter
-  configuration. Do not add a test framework, CI workflow or formatting config
-  as a drive-by; discuss it first. Manual verification is expected and should
-  be described in the pull request. Useful checks are listed in
+- CPU-only tests live under `tests/` and run with `make test`; see
+  [tests/README.md](../tests/README.md). They use a small in-house assertion
+  header, need no GL context and must not pull in a third-party test framework.
+  Cover pure logic that is cheap to verify (math, loaders, factories,
+  `DynamicMesh`, scene graph, camera math, error handling); rendering, shader
+  execution and controller input loops stay manual, with shader syntax checked
+  by `glslangValidator`. Add or update tests when changing that logic.
+- There is no CI pipeline or formatter configuration yet. Do not add a CI
+  workflow or formatting config as a drive-by; discuss it first. Manual
+  verification is expected and should be described in the pull request.
+  Useful checks are listed in
   [CONTRIBUTING.md](../CONTRIBUTING.md#verification).
 - Keep `src/main.cpp` and the examples building whenever a public API changes;
   they are reference usage and act as the smoke test. Shaders and assets are

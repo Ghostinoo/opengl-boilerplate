@@ -130,6 +130,7 @@ Run `./bin/examples/advanced` and use `1` (free camera), `2` (follow camera) or
 | `lib/gh/` | Helper library: public headers and implementation (`scene`, `math`, `buffers`, `shaders`, ...) |
 | `src/main.cpp` | Inverted-pendulum demo and reference usage |
 | `examples/` | Runnable examples, sample assets and [examples/README.md](examples/README.md) |
+| `tests/` | CPU-only test suite (`make test`), fixtures and [tests/README.md](tests/README.md) |
 | `shaders/` | GLSL shaders: `scene.*` (scene layer), `textured.*` (advanced overlay), `base.*` (docs examples) |
 | `docs/` | Hand-written API and project documentation |
 | `extlib/` | Vendored GLAD loader |
@@ -144,6 +145,7 @@ ignored by git.
 |---|---|
 | `make` | Build `bin/app` and `compile_flags.txt` (`-Wall -Wextra -std=c++20`, warning-free) |
 | `make examples` | Build every `examples/*.cpp` into `bin/examples/<name>` |
+| `make test` | Build and run the CPU-only tests in `tests/` (`bin/tests/<name>`) |
 | `make run` | Build and run `./bin/app` |
 | `make debug` | Clean rebuild with `-g -O0 -DDEBUG` (debug GL context and GL debug output) |
 | `make release` | Clean rebuild with `-O2 -DNDEBUG` (no debug context / GL debug callback) |
@@ -173,8 +175,9 @@ a fuller limits section):
   fallback), mouse/scroll input is polled, and GL errors are reported through
   the debug callback rather than `glGetError` checks. All helpers are
   single-threaded.
-- **Tooling** — there is no automated test suite, CI pipeline or formatter
-  configuration yet; build, shader validation and runtime checks are manual.
+- **Tooling** — CPU tests (`make test`) cover math, geometry, loaders, scene
+  transforms and errors without a GL context; there is no CI pipeline or
+  formatter configuration yet, and rendering/shader checks stay manual.
 
 ## Possible next steps
 
@@ -184,10 +187,10 @@ issue:
 
 - **Textured scene materials** — UVs in vertices/primitives/OBJ, a per-leaf
   texture material and scene-shader sampling, built on the existing `Texture`.
-- **Tests, CI and formatting** — permanent CPU unit tests for math, loaders,
-  geometry and the scene graph, shader validation, a GitHub Actions workflow,
-  and `.editorconfig`/`.gitattributes`/`.clang-format` aligned with the
-  conventions.
+- **CI** — a GitHub Actions workflow running the clean build, examples, CPU
+  tests, shader validation and repository checks; GPU smoke runs stay local.
+- **Formatting tooling** — optional `.editorconfig`/`.gitattributes` and
+  `.clang-format` aligned with the conventions; deferred for now.
 - **Build portability** — `pkg-config` discovery for GLFW, debug/release build
   hygiene and optional sanitizer targets.
 - **Library growth** — optional buffer/geometry features (16-bit indices,
