@@ -14,6 +14,9 @@ LeafOptions leafOptionsFrom(const PrimitiveOptions& options)
   result.color = options.color;
   result.position = options.position;
   result.rotation = options.rotation;
+  result.texture = options.texture;
+  result.uvScale = options.uvScale;
+  result.uvOffset = options.uvOffset;
   return result;
 }
 

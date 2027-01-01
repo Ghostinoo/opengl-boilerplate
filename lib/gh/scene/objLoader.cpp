@@ -72,11 +72,13 @@ struct FaceCorner
 {
   int vertex = -1;
   int normal = -1;
+  int texCoord = -1;
 };
 
 FaceCorner parseCorner(
   const std::string& token,
   std::size_t vertexCount,
+  std::size_t texCoordCount,
   std::size_t normalCount,
   const std::string& path,
   std::size_t line
@@ -90,17 +92,32 @@ FaceCorner parseCorner(
 
   FaceCorner corner;
   corner.vertex = parseIndex(vertexText, vertexCount, path, line, "vertex");
-  if (firstSlash != std::string::npos) {
-    const std::size_t secondSlash = token.find('/', firstSlash + 1);
-    if (secondSlash != std::string::npos) {
-      if (token.find('/', secondSlash + 1) != std::string::npos) {
-        fail(path, line, "face corner has too many components");
-      }
-      const std::string normalText = token.substr(secondSlash + 1);
-      if (!normalText.empty()) {
-        corner.normal = parseIndex(normalText, normalCount, path, line, "normal");
-      }
+  if (firstSlash == std::string::npos) {
+    return corner;
+  }
+
+  const std::size_t secondSlash = token.find('/', firstSlash + 1);
+  if (secondSlash == std::string::npos) {
+    const std::string uvText = token.substr(firstSlash + 1);
+    if (!uvText.empty()) {
+      corner.texCoord =
+        parseIndex(uvText, texCoordCount, path, line, "texture coordinate");
     }
+    return corner;
+  }
+
+  if (token.find('/', secondSlash + 1) != std::string::npos) {
+    fail(path, line, "face corner has too many components");
+  }
+  const std::string uvText =
+    token.substr(firstSlash + 1, secondSlash - firstSlash - 1);
+  if (!uvText.empty()) {
+    corner.texCoord =
+      parseIndex(uvText, texCoordCount, path, line, "texture coordinate");
+  }
+  const std::string normalText = token.substr(secondSlash + 1);
+  if (!normalText.empty()) {
+    corner.normal = parseIndex(normalText, normalCount, path, line, "normal");
   }
   return corner;
 }
@@ -115,6 +132,7 @@ std::shared_ptr<const Mesh> loadObjMesh(const std::string& path)
   }
 
   std::vector<Vec3> positions;
+  std::vector<Vec2> texCoords;
   std::vector<Vec3> normals;
   Mesh mesh;
   std::string rawLine;
@@ -142,6 +160,13 @@ std::shared_ptr<const Mesh> loadObjMesh(const std::string& path)
         fail(path, lineNumber, "expected 3 vertex coordinates");
       }
       positions.push_back({ x, y, z });
+    } else if (keyword == "vt") {
+      float u = 0.0f;
+      float v = 0.0f;
+      if (!(stream >> u >> v)) {
+        fail(path, lineNumber, "expected 2 texture coordinates");
+      }
+      texCoords.push_back({ u, v });
     } else if (keyword == "vn") {
       float x = 0.0f;
       float y = 0.0f;
@@ -154,9 +179,14 @@ std::shared_ptr<const Mesh> loadObjMesh(const std::string& path)
       std::vector<FaceCorner> face;
       std::string token;
       while (stream >> token) {
-        face.push_back(
-          parseCorner(token, positions.size(), normals.size(), path, lineNumber)
-        );
+        face.push_back(parseCorner(
+          token,
+          positions.size(),
+          texCoords.size(),
+          normals.size(),
+          path,
+          lineNumber
+        ));
       }
       if (face.size() < 3) {
         fail(path, lineNumber, "face needs at least 3 vertices");
@@ -187,7 +217,15 @@ std::shared_ptr<const Mesh> loadObjMesh(const std::string& path)
               normalValue = unit;
             }
           }
-          mesh.vertices.push_back({ positions[corner.vertex], normalValue });
+          Vec2 uv{};
+          if (corner.texCoord >= 0) {
+            uv = texCoords[corner.texCoord];
+          }
+          mesh.vertices.push_back({
+            positions[corner.vertex],
+            normalValue,
+            uv
+          });
         }
         mesh.indices.push_back(base);
         mesh.indices.push_back(base + 1);

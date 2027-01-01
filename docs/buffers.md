@@ -207,5 +207,6 @@ All derive from `exc::base::AppError`; see [Exceptions](exceptions.md).
   offsets.
 - `uploadData` reallocates each time; use `updateData` for partial in-place
   writes.
-- The scene layer has no UVs yet, but VBO attributes are arbitrary; see
-  `examples/advanced.cpp` for an `aUV` attribute on an interleaved VBO.
+- The scene layer's interleaved `Vertex` VBO uses `aPos`, `aNormal` and `aUV`;
+  VBO attributes are arbitrary, and `examples/advanced.cpp` also sets up its
+  own `aPos`/`aUV` layout.

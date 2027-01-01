@@ -74,6 +74,19 @@ void checkBounds(
   test::checkVec3(maximum, expectedMax, label);
 }
 
+void checkUVInUnitRange(const Mesh& mesh, const char* label)
+{
+  bool inRange = true;
+  for (const Vertex& vertex : mesh.vertices) {
+    if (vertex.uv.x < -1e-6f || vertex.uv.x > 1.0f + 1e-6f
+        || vertex.uv.y < -1e-6f || vertex.uv.y > 1.0f + 1e-6f) {
+      inRange = false;
+      break;
+    }
+  }
+  test::check(inRange, label);
+}
+
 } // namespace
 
 int main()
@@ -82,12 +95,17 @@ int main()
   test::check(box->vertices.size() == 24, "box: 24 vertices");
   test::check(box->indices.size() == 36, "box: 36 indices");
   checkBounds(*box, { -1.0f, -0.5f, -1.5f }, { 1.0f, 0.5f, 1.5f }, "box bounds");
+  checkUVInUnitRange(*box, "box UVs lie in [0, 1]");
   validateTriangleMesh(*box, "box");
 
   const std::shared_ptr<const Mesh> plane = makePlaneMesh({ 4.0f, 2.0f });
   test::check(plane->vertices.size() == 4, "plane: 4 vertices");
   test::check(plane->indices.size() == 6, "plane: 6 indices");
   checkBounds(*plane, { -2.0f, -1.0f, 0.0f }, { 2.0f, 1.0f, 0.0f }, "plane bounds");
+  test::checkVec2(plane->vertices[0].uv, { 0.0f, 0.0f }, "plane UV 0");
+  test::checkVec2(plane->vertices[1].uv, { 1.0f, 0.0f }, "plane UV 1");
+  test::checkVec2(plane->vertices[2].uv, { 1.0f, 1.0f }, "plane UV 2");
+  test::checkVec2(plane->vertices[3].uv, { 0.0f, 1.0f }, "plane UV 3");
   bool planeNormalsUp = true;
   for (const Vertex& vertex : plane->vertices) {
     if (std::fabs(vertex.normal.x) > 1e-6f
@@ -112,6 +130,11 @@ int main()
     }
   }
   test::check(sphereOnRadius, "sphere vertices lie on the radius");
+  checkUVInUnitRange(*sphere, "sphere UVs lie in [0, 1]");
+  test::checkVec2(sphere->vertices[0].uv, { 0.0f, 1.0f }, "sphere pole UV at u=0, v=1");
+  test::checkVec2(sphere->vertices[8].uv, { 1.0f, 1.0f }, "sphere pole UV at u=1, v=1");
+  test::checkVec2(sphere->vertices[36].uv, { 0.0f, 0.0f }, "sphere south pole UV at u=0, v=0");
+  test::checkVec2(sphere->vertices[44].uv, { 1.0f, 0.0f }, "sphere south pole UV at u=1, v=0");
   validateTriangleMesh(*sphere, "sphere");
 
   const std::shared_ptr<const Mesh> cylinder = makeCylinderMesh(1.0f, 2.0f, 6);
@@ -119,6 +142,17 @@ int main()
   test::check(cylinder->indices.size() == 72, "cylinder: 72 indices");
   checkBounds(*cylinder, { -1.0f, -0.8660254f, -1.0f }, { 1.0f, 0.8660254f, 1.0f },
     "cylinder bounds");
+  test::checkVec2(cylinder->vertices[0].uv, { 0.0f, 0.0f }, "cylinder side bottom UV");
+  test::checkVec2(cylinder->vertices[1].uv, { 0.0f, 1.0f }, "cylinder side top UV");
+  test::checkVec2(cylinder->vertices[2].uv, { 1.0f / 6.0f, 0.0f },
+    "cylinder side next segment UV");
+  test::checkVec2(cylinder->vertices[12].uv, { 0.5f, 0.5f }, "cylinder top cap center UV");
+  test::checkVec2(cylinder->vertices[13].uv, { 1.0f, 0.5f }, "cylinder top cap ring UV");
+  test::checkVec2(cylinder->vertices[19].uv, { 0.5f, 0.5f },
+    "cylinder bottom cap center UV");
+  test::checkVec2(cylinder->vertices[20].uv, { 1.0f, 0.5f },
+    "cylinder bottom cap ring UV");
+  checkUVInUnitRange(*cylinder, "cylinder UVs lie in [0, 1]");
   validateTriangleMesh(*cylinder, "cylinder");
 
   test::expectError<exc::scene::InvalidSceneArgumentError>(
@@ -154,6 +188,7 @@ int main()
     "open line keeps point positions");
   test::checkVec3(openLine->vertices[0].normal, { 0.0f, 0.0f, 1.0f },
     "line vertices carry the default normal");
+  test::checkVec2(openLine->vertices[0].uv, { 0.0f, 0.0f }, "line vertices default UVs to zero");
 
   const std::shared_ptr<const Mesh> closedLine = makeLineMesh(linePoints, true);
   test::check(closedLine->drawMode == DrawMode::LineLoop, "closed line uses LineLoop");
@@ -178,6 +213,8 @@ int main()
   const std::shared_ptr<const Mesh> cloud = makePointCloudMesh(linePoints);
   test::check(cloud->drawMode == DrawMode::Points, "point cloud uses Points");
   test::check(cloud->indices.size() == 3, "point cloud: 3 indices");
+  test::checkVec2(cloud->vertices[0].uv, { 0.0f, 0.0f },
+    "point cloud vertices default UVs to zero");
   test::expectError<exc::scene::InvalidSceneArgumentError>(
     [] { makePointCloudMesh({}); }, "point cloud rejects no points");
 

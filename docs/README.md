@@ -9,17 +9,17 @@ lower-level modules remain available for custom rendering.
 
 | Page | What it covers |
 |---|---|
-| [Scene](scene.md) | `Scene`, `RigidNode`, `Leaf`, `Mesh`/`DynamicMesh`, primitives, lines/points, OBJ/STL loaders, `Camera`, camera controllers, sun lighting |
+| [Scene](scene.md) | `Scene`, `RigidNode`, `Leaf`, `Mesh`/`DynamicMesh`, primitives, lines/points, OBJ/STL loaders, UVs and textured materials, `Camera`, camera controllers, sun lighting |
 | [Math](math.md) | `Vec2`, `Vec3`, `Vec4`, `Quat`, `Mat4` |
 | [Uniform](uniform.md) | `Uniform` (scalar, vector and matrix uniform setters) |
-| [Textures](textures.md) | `Texture` (2D), `TextureFormat`, `TextureFilter`, `TextureWrapping` |
+| [Textures](textures.md) | `Texture` (2D), `TextureFormat`, `TextureFilter`, `TextureWrapping`, scene materials |
 | [Shaders](shaders.md) | `Shader`, `ShaderProgram`, `ShaderType` |
 | [Buffers and VAOs](buffers.md) | `BaseBuffer`, `VBO`, `EBO`, `VAO`, `BufferDataType`, `BufferUsage` |
 | [Window](managers.md) | `managers::Window` (GLFW window, GL context, input, error reporting) |
 | [Exceptions](exceptions.md) | `AppError`, error codes and domain exceptions |
 
 See the limits sections in the module pages for current scene, camera and
-texture limitations. The scene shader does not sample textures yet.
+texture limitations.
 
 Runnable usage examples live in [examples/README.md](../examples/README.md)
 (build with `make examples`).

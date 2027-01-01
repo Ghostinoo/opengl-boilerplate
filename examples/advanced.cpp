@@ -1,5 +1,6 @@
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <iostream>
 #include <memory>
 #include <vector>
@@ -71,7 +72,11 @@ std::vector<Vertex> trailVertices(float elapsed)
   for (std::size_t i = 0; i < TRAIL_POINTS; ++i) {
     const float offset =
       static_cast<float>(TRAIL_POINTS - 1 - i) * TRAIL_STEP;
-    vertices.push_back({ armTip(elapsed - offset), { 0.0f, 0.0f, 1.0f } });
+    vertices.push_back({
+      armTip(elapsed - offset),
+      { 0.0f, 0.0f, 1.0f },
+      { 0.0f, 0.0f }
+    });
   }
   return vertices;
 }
@@ -90,11 +95,53 @@ std::vector<Vertex> dynamicQuad(float length)
   constexpr float width = 0.4f;
   const Vec3 normal{ 0.0f, 0.0f, 1.0f };
   return {
-    Vertex{ { 0.0f, 0.0f, 0.0f }, normal },
-    Vertex{ { length, 0.0f, 0.0f }, normal },
-    Vertex{ { length, width, 0.0f }, normal },
-    Vertex{ { 0.0f, width, 0.0f }, normal }
+    Vertex{ { 0.0f, 0.0f, 0.0f }, normal, { 0.0f, 0.0f } },
+    Vertex{ { length, 0.0f, 0.0f }, normal, { 1.0f, 0.0f } },
+    Vertex{ { length, width, 0.0f }, normal, { 1.0f, 1.0f } },
+    Vertex{ { 0.0f, width, 0.0f }, normal, { 0.0f, 1.0f } }
   };
+}
+
+std::shared_ptr<Texture> makeGroundTexture()
+{
+  constexpr int size = 64;
+  constexpr int cell = 16;
+  constexpr int majorCell = 32;
+  std::vector<unsigned char> pixels(static_cast<std::size_t>(size * size * 4));
+  for (int y = 0; y < size; ++y) {
+    for (int x = 0; x < size; ++x) {
+      const bool isMajor = (x % majorCell == 0) || (y % majorCell == 0);
+      const bool isMinor = (x % cell == 0) || (y % cell == 0);
+      const std::size_t index = static_cast<std::size_t>((y * size + x) * 4);
+      unsigned char red = 40;
+      unsigned char green = 46;
+      unsigned char blue = 54;
+      if (isMinor) {
+        red = 86;
+        green = 100;
+        blue = 116;
+      }
+      if (isMajor) {
+        red = 150;
+        green = 165;
+        blue = 185;
+      }
+      pixels[index] = red;
+      pixels[index + 1] = green;
+      pixels[index + 2] = blue;
+      pixels[index + 3] = 255;
+    }
+  }
+  auto texture = std::make_shared<Texture>(
+    size,
+    size,
+    TextureFormat::Rgba8,
+    pixels.data()
+  );
+  texture->setWrapping(TextureWrapping::Repeat, TextureWrapping::Repeat);
+  texture->setFiltering(TextureFilter::LinearMipmapLinear, TextureFilter::Linear);
+  texture->generateMipmaps();
+  return texture;
 }
 
 } // namespace
@@ -122,8 +169,10 @@ int main()
 
     RigidNode& ground = scene.rigid();
     ground.add(Primitive::Plane, {
-      .color = { 0.25f, 0.27f, 0.30f, 1.0f },
-      .size = { 10.0f, 10.0f, 1.0f }
+      .color = { 1.0f, 1.0f, 1.0f, 1.0f },
+      .size = { 10.0f, 10.0f, 1.0f },
+      .texture = makeGroundTexture(),
+      .uvScale = { 5.0f, 5.0f }
     });
 
     RigidNode& stand = scene.rigid();

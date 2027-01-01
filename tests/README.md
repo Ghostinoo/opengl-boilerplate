@@ -12,14 +12,18 @@ make test
 executable. A test exits non-zero when any check fails, so `make test` fails on
 the first failing suite. `make clean` removes the test binaries too.
 
+GitHub Actions runs `make test` together with a clean build, examples, shader
+validation and `scripts/check_repo.py` on pushes and pull requests. GPU
+rendering still has to be checked locally on an OpenGL 4.6 machine.
+
 ## What is covered
 
 | File | Checks |
 |---|---|
 | [testMath.cpp](testMath.cpp) | Vectors, quaternions, Euler/axis-angle/matrix conversions, `Mat4` factories, `perspective`, `lookAt`, composition. |
-| [testGeometry.cpp](testGeometry.cpp) | Primitive factories (counts, bounds, normals, winding, argument validation), line/point factories, `DynamicMesh` modes, revisions and failed-setter behavior. |
-| [testLoaders.cpp](testLoaders.cpp) | OBJ and STL loading, normals, negative indices, fan triangulation, binary/ASCII STL, error paths and messages. |
-| [testScene.cpp](testScene.cpp) | Rigid-node hierarchy and leaf world transforms, rotation-setter equivalence, scene validation, camera pose/`lookAt`/`setView`, controller setting validation. |
+| [testGeometry.cpp](testGeometry.cpp) | Primitive factories (counts, bounds, normals, UVs, winding, argument validation), line/point factories, `DynamicMesh` modes, revisions and failed-setter behavior. |
+| [testLoaders.cpp](testLoaders.cpp) | OBJ and STL loading, normals, UVs/`vt`, negative indices, fan triangulation, binary/ASCII STL, error paths and messages. |
+| [testScene.cpp](testScene.cpp) | Rigid-node hierarchy and leaf world transforms, rotation-setter equivalence, material option getters, scene validation, camera pose/`lookAt`/`setView`, controller setting validation. |
 | [testErrors.cpp](testErrors.cpp) | `AppError` hierarchy, error codes and `fullInfo()`, runtime argument validation that works without a GL context. |
 
 Fixtures live in `tests/assets/` (small OBJ/STL files, including one binary
@@ -29,9 +33,11 @@ does.
 ## What is not covered
 
 - **Rendering, shaders and GL objects.** Window creation, shader compilation,
-  buffers, textures and the scene renderer need an OpenGL 4.6 context and are
-  verified manually (run the demo/examples and inspect the result). Shaders can
-  be syntax-checked without a GPU with `glslangValidator`.
+  buffers, textures, texture binding/sampling and the scene renderer need an
+  OpenGL 4.6 context and are verified manually (run the demo/examples and
+  inspect the result). UV generation, `vt` parsing and material option plumbing
+  are covered in CPU tests; the GPU binding path is not. Shaders can be
+  syntax-checked without a GPU with `glslangValidator`.
 - **Camera controller input loops.** `update()` takes a `managers::Window&`;
   their setting validation and camera math are covered, but mouse/keyboard
   driven updates stay manual.

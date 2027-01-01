@@ -1,8 +1,9 @@
 # Textures
 
 Header: `<gh/textures.hpp>`. Requires a current OpenGL context for every GL
-operation (construction, uploads, parameter changes, binding). This module is
-low-level: the scene shader does not sample textures yet.
+operation (construction, uploads, parameter changes, binding). Scene triangle
+leaves can use a `Texture` as their material; the same objects also work
+directly with custom shaders.
 
 ## Enums
 
@@ -103,11 +104,50 @@ row of the texture (origin bottom-left), no flipping is performed. Images
 whose first row is the top (common in image files) must be flipped by the
 caller.
 
-### Using it with a shader
+### Using textures in the scene
 
-The scene layer does not sample textures yet; use the low-level shader API
-([examples/advanced.cpp](../examples/advanced.cpp) draws a textured panel this
-way):
+Scene triangle leaves can carry a 2D texture as their material. The leaf holds
+a `std::shared_ptr<const Texture>`, so create the texture with
+`std::make_shared`, set wrapping/filtering, upload pixels and call
+`generateMipmaps()` when using a mipmap filter, then pass it in the leaf options
+with optional UV scale/offset:
+
+```cpp
+auto grid = std::make_shared<Texture>(64, 64, TextureFormat::Rgba8, pixels.data());
+grid->setWrapping(TextureWrapping::Repeat, TextureWrapping::Repeat);
+grid->setFiltering(TextureFilter::LinearMipmapLinear, TextureFilter::Linear);
+grid->generateMipmaps();
+
+RigidNode& ground = scene.rigid();
+ground.add(Primitive::Plane, {
+  .color = { 1.0f, 1.0f, 1.0f, 1.0f },
+  .size = { 10.0f, 10.0f, 1.0f },
+  .texture = grid,
+  .uvScale = { 5.0f, 5.0f }
+});
+```
+
+- UVs come from the geometry: primitives generate them (`Plane`/`Box` 0..1 per
+  face, sphere longitude/latitude, cylinder side + planar caps) and the OBJ
+  loader reads `vt`; STL and line/point geometry use `(0, 0)`. See
+  [UVs and textured materials](scene.md#uvs-and-textured-materials) for the
+  exact layouts.
+- The scene shader samples `texture(uTexture, uv * uvScale + uvOffset)` and
+  multiplies it by the leaf colour as a tint before lighting. Texture alpha is
+  ignored (no blending); lines and points stay unlit and ignore textures.
+- The renderer binds each leaf's texture to unit 0 and binds a renderer-owned
+  1×1 white fallback for untextured leaves. Textures are shared; several leaves
+  can reference the same `Texture`.
+- Texture data is treated as linear (no sRGB formats); pixels follow the
+  bottom-left origin convention above. Mipmap minification filters require
+  `generateMipmaps()`.
+- [examples/advanced.cpp](../examples/advanced.cpp) textures its ground plane
+  with a procedural grid this way and also shows a low-level textured overlay.
+
+### Using it with a custom shader
+
+For custom shaders, or overlay quads outside the scene camera/lighting, use the
+low-level shader API (the corner panel in `examples/advanced.cpp` does this):
 
 ```glsl
 // fragment shader
@@ -153,11 +193,12 @@ debug output that prints driver diagnostics to stderr.
   your own code. No unit/axis or pixel-orientation conversion.
 - No sampler objects, no border-color setter, no texture unit manager, no
   automatic mipmap generation on upload.
-- The scene renderer/materials do not consume textures yet (the scene `Vertex`
-  has no UVs).
+- Scene materials support one 2D texture per leaf on triangle geometry (see
+  above); no alpha blending, sRGB formats, normal maps, multi-material OBJ or
+  STL texture coordinates. The scene renderer uses texture unit 0.
 
 ## Related
 
 - [Uniform](uniform.md) for setting the sampler uniform to the bound unit.
 - [Shaders](shaders.md) for custom programs that sample textures.
-- [Scene](scene.md) for the higher-level renderer (no textured materials yet).
+- [Scene](scene.md) for textured materials, UV layout and geometry.

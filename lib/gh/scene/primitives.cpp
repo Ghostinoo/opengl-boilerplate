@@ -12,8 +12,9 @@ namespace
 
 constexpr float PI = 3.14159265358979323846f;
 
-static_assert(sizeof(Vertex) == 6 * sizeof(float), "Vertex must be tightly packed");
+static_assert(sizeof(Vertex) == 8 * sizeof(float), "Vertex must be tightly packed");
 static_assert(offsetof(Vertex, normal) == 3 * sizeof(float), "Vertex normal offset");
+static_assert(offsetof(Vertex, uv) == 6 * sizeof(float), "Vertex uv offset");
 
 void addTriangle(Mesh& mesh, unsigned int a, unsigned int b, unsigned int c)
 {
@@ -32,10 +33,10 @@ void addQuad(
 )
 {
   const unsigned int base = static_cast<unsigned int>(mesh.vertices.size());
-  mesh.vertices.push_back({ a, normal });
-  mesh.vertices.push_back({ b, normal });
-  mesh.vertices.push_back({ c, normal });
-  mesh.vertices.push_back({ d, normal });
+  mesh.vertices.push_back({ a, normal, { 0.0f, 0.0f } });
+  mesh.vertices.push_back({ b, normal, { 1.0f, 0.0f } });
+  mesh.vertices.push_back({ c, normal, { 1.0f, 1.0f } });
+  mesh.vertices.push_back({ d, normal, { 0.0f, 1.0f } });
   addTriangle(mesh, base, base + 1, base + 2);
   addTriangle(mesh, base, base + 2, base + 3);
 }
@@ -109,7 +110,10 @@ std::shared_ptr<const Mesh> makeSphereMesh(float radius, int segments)
         std::sin(theta) * ringRadius,
         z
       };
-      mesh.vertices.push_back({ position, normalize(position) });
+      const float u = static_cast<float>(segment) / static_cast<float>(segments);
+      const float v =
+        1.0f - static_cast<float>(stack) / static_cast<float>(stacks);
+      mesh.vertices.push_back({ position, normalize(position), { u, v } });
     }
   }
 
@@ -145,11 +149,12 @@ std::shared_ptr<const Mesh> makeCylinderMesh(float radius, float height, int seg
   for (int segment = 0; segment < segments; ++segment) {
     const float theta =
       2.0f * PI * static_cast<float>(segment) / static_cast<float>(segments);
+    const float u = static_cast<float>(segment) / static_cast<float>(segments);
     const Vec3 normal{ std::cos(theta), std::sin(theta), 0.0f };
     const Vec3 bottom{ normal.x * radius, normal.y * radius, -halfHeight };
     const Vec3 top{ bottom.x, bottom.y, halfHeight };
-    mesh.vertices.push_back({ bottom, normal });
-    mesh.vertices.push_back({ top, normal });
+    mesh.vertices.push_back({ bottom, normal, { u, 0.0f } });
+    mesh.vertices.push_back({ top, normal, { u, 1.0f } });
   }
 
   for (int segment = 0; segment < segments; ++segment) {
@@ -160,13 +165,21 @@ std::shared_ptr<const Mesh> makeCylinderMesh(float radius, float height, int seg
   }
 
   const unsigned int topCenter = static_cast<unsigned int>(mesh.vertices.size());
-  mesh.vertices.push_back({ { 0.0f, 0.0f, halfHeight }, { 0.0f, 0.0f, 1.0f } });
+  mesh.vertices.push_back({
+    { 0.0f, 0.0f, halfHeight },
+    { 0.0f, 0.0f, 1.0f },
+    { 0.5f, 0.5f }
+  });
   const unsigned int topRing = static_cast<unsigned int>(mesh.vertices.size());
   for (int segment = 0; segment < segments; ++segment) {
     const float theta =
       2.0f * PI * static_cast<float>(segment) / static_cast<float>(segments);
     const Vec3 position{ std::cos(theta) * radius, std::sin(theta) * radius, halfHeight };
-    mesh.vertices.push_back({ position, { 0.0f, 0.0f, 1.0f } });
+    mesh.vertices.push_back({
+      position,
+      { 0.0f, 0.0f, 1.0f },
+      { 0.5f + 0.5f * std::cos(theta), 0.5f + 0.5f * std::sin(theta) }
+    });
   }
   for (int segment = 0; segment < segments; ++segment) {
     const unsigned int current = topRing + static_cast<unsigned int>(segment);
@@ -175,13 +188,21 @@ std::shared_ptr<const Mesh> makeCylinderMesh(float radius, float height, int seg
   }
 
   const unsigned int bottomCenter = static_cast<unsigned int>(mesh.vertices.size());
-  mesh.vertices.push_back({ { 0.0f, 0.0f, -halfHeight }, { 0.0f, 0.0f, -1.0f } });
+  mesh.vertices.push_back({
+    { 0.0f, 0.0f, -halfHeight },
+    { 0.0f, 0.0f, -1.0f },
+    { 0.5f, 0.5f }
+  });
   const unsigned int bottomRing = static_cast<unsigned int>(mesh.vertices.size());
   for (int segment = 0; segment < segments; ++segment) {
     const float theta =
       2.0f * PI * static_cast<float>(segment) / static_cast<float>(segments);
     const Vec3 position{ std::cos(theta) * radius, std::sin(theta) * radius, -halfHeight };
-    mesh.vertices.push_back({ position, { 0.0f, 0.0f, -1.0f } });
+    mesh.vertices.push_back({
+      position,
+      { 0.0f, 0.0f, -1.0f },
+      { 0.5f + 0.5f * std::cos(theta), 0.5f + 0.5f * std::sin(theta) }
+    });
   }
   for (int segment = 0; segment < segments; ++segment) {
     const unsigned int current = bottomRing + static_cast<unsigned int>(segment);
@@ -205,7 +226,7 @@ std::shared_ptr<const Mesh> makeLineMesh(const std::vector<Vec3>& points, bool c
   mesh.vertices.reserve(points.size());
   mesh.indices.reserve(points.size());
   for (const Vec3& point : points) {
-    mesh.vertices.push_back({ point, { 0.0f, 0.0f, 1.0f } });
+    mesh.vertices.push_back({ point, { 0.0f, 0.0f, 1.0f }, { 0.0f, 0.0f } });
   }
   for (std::size_t i = 0; i < points.size(); ++i) {
     mesh.indices.push_back(static_cast<unsigned int>(i));
@@ -225,7 +246,7 @@ std::shared_ptr<const Mesh> makeLineSegmentsMesh(const std::vector<Vec3>& points
   mesh.vertices.reserve(points.size());
   mesh.indices.reserve(points.size());
   for (const Vec3& point : points) {
-    mesh.vertices.push_back({ point, { 0.0f, 0.0f, 1.0f } });
+    mesh.vertices.push_back({ point, { 0.0f, 0.0f, 1.0f }, { 0.0f, 0.0f } });
   }
   for (std::size_t i = 0; i < points.size(); ++i) {
     mesh.indices.push_back(static_cast<unsigned int>(i));
@@ -245,7 +266,7 @@ std::shared_ptr<const Mesh> makePointCloudMesh(const std::vector<Vec3>& points)
   mesh.vertices.reserve(points.size());
   mesh.indices.reserve(points.size());
   for (const Vec3& point : points) {
-    mesh.vertices.push_back({ point, { 0.0f, 0.0f, 1.0f } });
+    mesh.vertices.push_back({ point, { 0.0f, 0.0f, 1.0f }, { 0.0f, 0.0f } });
   }
   for (std::size_t i = 0; i < points.size(); ++i) {
     mesh.indices.push_back(static_cast<unsigned int>(i));

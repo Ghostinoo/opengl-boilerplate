@@ -41,6 +41,9 @@ int main()
   test::check(child.getLeaves().size() == 1, "node tracks its leaf");
   test::check(static_cast<bool>(leaf.getMesh()), "primitive leaf owns a mesh");
   test::check(!leaf.getDynamicMesh(), "primitive leaf has no dynamic mesh");
+  test::check(!leaf.getTexture(), "primitive leaf has no texture by default");
+  test::checkVec2(leaf.getUVScale(), { 1.0f, 1.0f }, "leaf defaults uvScale to 1");
+  test::checkVec2(leaf.getUVOffset(), { 0.0f, 0.0f }, "leaf defaults uvOffset to 0");
   test::checkVec4(leaf.getColor(), leafColor, "leaf keeps its colour option");
   test::checkVec3(
     transformPoint(leaf.getWorldMatrix(), { 1.0f, 0.0f, 0.0f }),
@@ -56,6 +59,15 @@ int main()
     { 1.0f, 4.0f, 3.0f },
     "leaf transform setters update the world matrix"
   );
+
+  Leaf& uvLeaf = root.add(Primitive::Plane, {
+    .size = { 2.0f, 2.0f, 1.0f },
+    .uvScale = { 4.0f, 2.0f },
+    .uvOffset = { 0.25f, 0.5f }
+  });
+  test::check(!uvLeaf.getTexture(), "untextured leaf keeps a null texture");
+  test::checkVec2(uvLeaf.getUVScale(), { 4.0f, 2.0f }, "primitive leaf keeps uvScale");
+  test::checkVec2(uvLeaf.getUVOffset(), { 0.25f, 0.5f }, "primitive leaf keeps uvOffset");
 
   Scene rotationScene;
   const Quat rotation = Quat::fromEuler({ 0.3f, 0.4f, 0.5f });
@@ -99,6 +111,13 @@ int main()
     "leaf matrix rotation setter matches quaternion",
     1e-4f
   );
+  Leaf& meshUvLeaf = byQuat.add(sharedMesh, LeafOptions{
+    .uvScale = { 2.0f, 3.0f },
+    .uvOffset = { 0.1f, 0.2f }
+  });
+  test::check(!meshUvLeaf.getTexture(), "mesh leaf keeps a null texture by default");
+  test::checkVec2(meshUvLeaf.getUVScale(), { 2.0f, 3.0f }, "mesh leaf keeps uvScale");
+  test::checkVec2(meshUvLeaf.getUVOffset(), { 0.1f, 0.2f }, "mesh leaf keeps uvOffset");
 
   auto dynamic = std::make_shared<DynamicMesh>(
     std::vector<Vertex>{

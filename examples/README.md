@@ -39,9 +39,10 @@ It intentionally uses no controllers, loaders, dynamic meshes or textures.
 The full tour, combining the high-level scene layer and the low-level API.
 
 - **Scene and lighting**: background, sun direction/colour and ambient
-  settings; ground plane, stand, and a nested rigid-node hierarchy — an arm
-  pivot node holding the cylinder rod, with a child wrist node at the tip
-  carrying the bob sphere and a small tool box that rotates on its own.
+  settings; a ground plane with a tiled procedural grid `Texture`, stand, and
+  a nested rigid-node hierarchy — an arm pivot node holding the cylinder rod,
+  with a child wrist node at the tip carrying the bob sphere and a small tool
+  box that rotates on its own.
 - **Loaded meshes**: `loadObjMesh("examples/assets/cube.obj")` and
   `loadStlMesh("examples/assets/tetra.stl")` attached as ordinary leaves.
 - **Dynamic geometry**: a `DynamicMesh` ground quad whose width changes every
@@ -65,5 +66,7 @@ The full tour, combining the high-level scene layer and the low-level API.
 
 The camera mode is printed to stdout when it changes; controls are printed at
 startup. `dt` comes from `std::chrono::steady_clock`; stale cursor/scroll
-deltas are discarded when switching camera modes. The textured panel is
-clip-space geometry independent of the scene camera.
+deltas are discarded when switching camera modes. The ground plane uses the
+scene material API (UVs, tiling `Texture`, tint), while the corner panel is
+clip-space geometry drawn with the low-level path, independent of the scene
+camera.

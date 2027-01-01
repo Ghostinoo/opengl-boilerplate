@@ -36,9 +36,9 @@ void addTriangle(Mesh& mesh, const Vec3& a, const Vec3& b, const Vec3& c)
     return;
   }
   const unsigned int base = static_cast<unsigned int>(mesh.vertices.size());
-  mesh.vertices.push_back({ a, normal });
-  mesh.vertices.push_back({ b, normal });
-  mesh.vertices.push_back({ c, normal });
+  mesh.vertices.push_back({ a, normal, { 0.0f, 0.0f } });
+  mesh.vertices.push_back({ b, normal, { 0.0f, 0.0f } });
+  mesh.vertices.push_back({ c, normal, { 0.0f, 0.0f } });
   mesh.indices.push_back(base);
   mesh.indices.push_back(base + 1);
   mesh.indices.push_back(base + 2);

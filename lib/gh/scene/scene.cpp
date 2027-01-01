@@ -11,6 +11,7 @@
 #include <gh/buffers.hpp>
 #include <gh/helpers/uniform.hpp>
 #include <gh/shaders.hpp>
+#include <gh/textures.hpp>
 
 namespace
 {
@@ -65,6 +66,7 @@ private:
   };
 
   void drawLeaf(const Leaf& leaf);
+  void applyMaterial(const Leaf& leaf, DrawMode drawMode);
   std::unique_ptr<VAO> createVAO(
     const std::vector<Vertex>& vertices,
     const std::vector<unsigned int>& indices,
@@ -78,9 +80,14 @@ private:
   Uniform uViewProjection;
   Uniform uColor;
   Uniform uLit;
+  Uniform uTexture;
+  Uniform uHasTexture;
+  Uniform uUVScale;
+  Uniform uUVOffset;
   Uniform uSunDirection;
   Uniform uSunColor;
   Uniform uAmbient;
+  std::unique_ptr<Texture> defaultTexture;
   std::unordered_map<const Mesh*, CachedMesh> meshes;
   std::unordered_map<const DynamicMesh*, CachedDynamicMesh> dynamicMeshes;
 };
@@ -94,10 +101,22 @@ Scene::Renderer::Renderer()
     uViewProjection("uViewProjection", program),
     uColor("uColor", program),
     uLit("uLit", program),
+    uTexture("uTexture", program),
+    uHasTexture("uHasTexture", program),
+    uUVScale("uUVScale", program),
+    uUVOffset("uUVOffset", program),
     uSunDirection("uSunDirection", program),
     uSunColor("uSunColor", program),
     uAmbient("uAmbient", program)
 {
+  const unsigned char whitePixel[4] = { 255, 255, 255, 255 };
+  defaultTexture = std::make_unique<Texture>(
+    1,
+    1,
+    TextureFormat::Rgba8,
+    whitePixel
+  );
+  uTexture.set(0);
 }
 
 void Scene::Renderer::begin(
@@ -147,6 +166,7 @@ void Scene::Renderer::drawLeaf(const Leaf& leaf)
     const VAO& vao = getDynamicVAO(dynamicMesh);
     vao.bind();
     uLit.set(drawMode == DrawMode::Triangles ? 1 : 0);
+    applyMaterial(leaf, drawMode);
     if (drawMode == DrawMode::Points) {
       glPointSize(3.0f);
     }
@@ -164,6 +184,7 @@ void Scene::Renderer::drawLeaf(const Leaf& leaf)
   const VAO& vao = getVAO(mesh);
   vao.bind();
   uLit.set(drawMode == DrawMode::Triangles ? 1 : 0);
+  applyMaterial(leaf, drawMode);
   if (drawMode == DrawMode::Points) {
     glPointSize(3.0f);
   }
@@ -173,6 +194,20 @@ void Scene::Renderer::drawLeaf(const Leaf& leaf)
     GL_UNSIGNED_INT,
     nullptr
   );
+}
+
+void Scene::Renderer::applyMaterial(const Leaf& leaf, DrawMode drawMode)
+{
+  const std::shared_ptr<const Texture>& texture = leaf.getTexture();
+  const bool textured = drawMode == DrawMode::Triangles && texture != nullptr;
+  if (textured) {
+    texture->bind(0);
+  } else {
+    defaultTexture->bind(0);
+  }
+  uHasTexture.set(textured ? 1 : 0);
+  uUVScale.set(leaf.getUVScale());
+  uUVOffset.set(leaf.getUVOffset());
 }
 
 std::unique_ptr<VAO> Scene::Renderer::createVAO(
@@ -190,7 +225,8 @@ std::unique_ptr<VAO> Scene::Renderer::createVAO(
     {
       .attributes = {
         { "aPos", BufferDataType::Float, 3 },
-        { "aNormal", BufferDataType::Float, 3 }
+        { "aNormal", BufferDataType::Float, 3 },
+        { "aUV", BufferDataType::Float, 2 }
       },
       .bufferData = vertexData
     }

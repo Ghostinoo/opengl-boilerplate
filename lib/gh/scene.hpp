@@ -12,6 +12,8 @@ namespace managers
 class Window;
 }
 
+class Texture;
+
 enum class DrawMode
 {
   Triangles,
@@ -25,6 +27,7 @@ struct Vertex
 {
   Vec3 position;
   Vec3 normal;
+  Vec2 uv{};
 };
 
 struct Mesh
@@ -86,6 +89,9 @@ struct LeafOptions
   Vec4 color = { 0.8f, 0.8f, 0.8f, 1.0f };
   Vec3 position = { 0.0f, 0.0f, 0.0f };
   Quat rotation{};
+  std::shared_ptr<const Texture> texture{};
+  Vec2 uvScale = { 1.0f, 1.0f };
+  Vec2 uvOffset = { 0.0f, 0.0f };
 };
 
 struct PrimitiveOptions
@@ -97,6 +103,9 @@ struct PrimitiveOptions
   float height = 1.0f;
   Vec3 size = { 1.0f, 1.0f, 1.0f };
   int segments = 32;
+  std::shared_ptr<const Texture> texture{};
+  Vec2 uvScale = { 1.0f, 1.0f };
+  Vec2 uvOffset = { 0.0f, 0.0f };
 };
 
 class RigidNode;
@@ -110,6 +119,9 @@ private:
   Vec4 color = { 0.8f, 0.8f, 0.8f, 1.0f };
   Vec3 localPosition{};
   Quat localRotation{};
+  std::shared_ptr<const Texture> texture;
+  Vec2 uvScale = { 1.0f, 1.0f };
+  Vec2 uvOffset = { 0.0f, 0.0f };
 
   Leaf(
     std::shared_ptr<const Mesh> meshData,
@@ -138,6 +150,9 @@ public:
   const Vec4& getColor() const;
   const std::shared_ptr<const Mesh>& getMesh() const;
   const std::shared_ptr<DynamicMesh>& getDynamicMesh() const;
+  const std::shared_ptr<const Texture>& getTexture() const;
+  const Vec2& getUVScale() const;
+  const Vec2& getUVOffset() const;
   Mat4 getWorldMatrix() const;
 };
 

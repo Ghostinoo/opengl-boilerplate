@@ -11,7 +11,10 @@ Leaf::Leaf(
     mesh(std::move(meshData)),
     color(options.color),
     localPosition(options.position),
-    localRotation(options.rotation)
+    localRotation(options.rotation),
+    texture(options.texture),
+    uvScale(options.uvScale),
+    uvOffset(options.uvOffset)
 {
 }
 
@@ -24,7 +27,10 @@ Leaf::Leaf(
     dynamicMesh(std::move(dynamicMeshData)),
     color(options.color),
     localPosition(options.position),
-    localRotation(options.rotation)
+    localRotation(options.rotation),
+    texture(options.texture),
+    uvScale(options.uvScale),
+    uvOffset(options.uvOffset)
 {
 }
 
@@ -66,6 +72,21 @@ const std::shared_ptr<const Mesh>& Leaf::getMesh() const
 const std::shared_ptr<DynamicMesh>& Leaf::getDynamicMesh() const
 {
   return dynamicMesh;
+}
+
+const std::shared_ptr<const Texture>& Leaf::getTexture() const
+{
+  return texture;
+}
+
+const Vec2& Leaf::getUVScale() const
+{
+  return uvScale;
+}
+
+const Vec2& Leaf::getUVOffset() const
+{
+  return uvOffset;
 }
 
 Mat4 Leaf::getWorldMatrix() const

@@ -283,19 +283,26 @@ source of truth for exact signatures; this page explains how we write them.
   placed in the parent node's frame. Transforms are computed on demand (no
   dirty/cache layer). The owner-driven loop is the only loop; the library never
   advances simulation state.
-- Geometry: `Mesh` is immutable indexed geometry shared by leaves; factories
-  validate arguments and produce unit-length normals. `DrawMode` selects
-  triangles, lines, line strip, line loop or points. Lines and points are drawn
-  unlit via the `uLit` scene uniform; lines are 1 px, points 3 px. Primitives and
-  OBJ/STL loaders produce triangles; STL has no usable texture coordinates.
-  `DynamicMesh` keeps a fixed draw mode and updates through buffer sub-data on
-  revision changes.
+- Geometry: `Mesh` is immutable indexed geometry shared by leaves; `Vertex` is
+  position + normal + UV (`uv` defaults to `(0, 0)`), and factories validate
+  arguments and produce unit-length normals. `DrawMode` selects triangles,
+  lines, line strip, line loop or points. Lines and points are drawn unlit via
+  the `uLit` scene uniform; lines are 1 px, points 3 px. Primitives and OBJ/STL
+  loaders produce triangles; primitives generate UVs, OBJ reads `vt`, and STL
+  leaves UVs at `(0, 0)`. `DynamicMesh` keeps a fixed draw mode and updates
+  through buffer sub-data on revision changes.
 - Shaders live in `shaders/` as paired `.vert`/`.frag` files and are loaded by
   path relative to the repository root; new shaders are referenced explicitly.
   GLSL naming follows `aName`/`uName`/`vName`/`FragColor`.
-- Textures are low-level `GL_TEXTURE_2D` objects with 8-bit unsigned formats
-  (`Red8`, `RedGreen8`, `Rgb8`, `Rgba8`), immutable storage and a full mip
-  chain; the scene layer has no UVs/materials yet.
+- Textures are `GL_TEXTURE_2D` objects with 8-bit unsigned formats (`Red8`,
+  `RedGreen8`, `Rgb8`, `Rgba8`), immutable storage and a full mip chain. Scene
+  triangle leaves can use one `Texture` as their material via the `texture`,
+  `uvScale` and `uvOffset` fields of `LeafOptions`/`PrimitiveOptions`; the
+  shader multiplies the leaf colour by the sample (alpha ignored), binds the
+  texture to unit 0 and falls back to a renderer-owned 1×1 white texture for
+  untextured leaves. Lines and points ignore textures. Mipmap filters require
+  `generateMipmaps()`. No alpha blending, sRGB formats, multi-material OBJ,
+  STL UVs or image decoders.
 - `managers::Window`: RAII, one active window per process, default vsync,
   additive key callbacks (Escape always closes), polled mouse/scroll state,
   GLFW error callback and a GL debug callback in non-`NDEBUG` builds.

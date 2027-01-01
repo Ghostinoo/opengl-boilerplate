@@ -23,15 +23,16 @@ textures.
   local/world transforms, parent-child composition and lazy GL resource setup.
 - **Geometry** — procedural boxes, spheres, cylinders and planes; polylines,
   line segments and point clouds with explicit `DrawMode`s; OBJ and STL
-  import; per-frame vertex updates through `DynamicMesh` and buffer sub-data.
+  import; UVs on primitives and from OBJ `vt`; per-frame vertex updates through
+  `DynamicMesh` and buffer sub-data.
 - **Cameras and input** — a manual `Camera` (`perspective`, `lookAt`), a
   free-fly controller (WASD, Shift/Ctrl, mouse-look) and a node-follow orbit
   controller (left-drag, scroll zoom), plus keyboard/mouse/scroll input state
   and additive key callbacks.
-- **Rendering** — one directional sun plus ambient light, per-leaf colours,
-  depth testing, vsync on by default (switchable), GLFW error reporting and a
-  GL debug callback in non-`NDEBUG` builds. The scene shader draws lines and
-  points unlit.
+- **Rendering** — one directional sun plus ambient light, per-leaf colours or
+  a 2D texture material (UV scale/offset, colour tint), depth testing, vsync on
+  by default (switchable), GLFW error reporting and a GL debug callback in
+  non-`NDEBUG` builds. The scene shader draws lines and points unlit.
 - **Low-level helpers** — RAII `managers::Window`, `Shader`/`ShaderProgram`,
   `BaseBuffer`/`VBO`/`EBO`/`VAO`, `Uniform`, `Texture` (2D, 8-bit formats),
   in-house math (`Vec2`/`Vec3`/`Vec4`/`Quat`/`Mat4`) and an `AppError` exception
@@ -103,7 +104,7 @@ by relative path:
 | Example | What it shows |
 |---|---|
 | [simple.cpp](examples/simple.cpp) | Window, scene, camera, a ground plane and a sine-driven pendulum. The best file to read first. |
-| [advanced.cpp](examples/advanced.cpp) | Nested rigid nodes, OBJ/STL loading, dynamic meshes, lines/points, three camera modes and a textured low-level overlay. |
+| [advanced.cpp](examples/advanced.cpp) | Nested rigid nodes, OBJ/STL loading, dynamic meshes, lines/points, three camera modes, a textured ground material and a textured low-level overlay. |
 
 Run `./bin/examples/advanced` and use `1` (free camera), `2` (follow camera) or
 `3` (manual camera); `Esc` always quits.
@@ -176,16 +177,19 @@ Maintainers create tags; see [CONTRIBUTING.md](CONTRIBUTING.md).
 Known gaps worth knowing before you build on the library (each module page has
 a fuller limits section):
 
-- **Textures are low-level only.** `Texture` works with custom shaders, but the
-  scene `Vertex` has no UVs and the scene shader does not sample textures yet;
-  there is no image file decoding (pass raw pixels).
+- **Textured materials** — one 2D texture per leaf on triangle geometry (base
+  colour multiplied by the texture sample, UV scale/offset). No alpha
+  blending/transparency sorting, sRGB decoding, normal maps, multi-material
+  OBJ, STL texture coordinates, sampler objects or image file decoding (pixels
+  must be generated or loaded into raw bytes yourself); lines/points ignore
+  textures.
 - **Scene scope** — no node/leaf removal, naming, lookup, visibility or scale;
-  no alpha blending/transparency sorting, shadows, specular lighting or
-  textured materials; lines are 1 px and points 3 px, with no grid/axes helper.
+  no alpha blending/transparency sorting, shadows or specular lighting; lines
+  are 1 px and points 3 px, with no grid/axes helper.
 - **Geometry** — triangle fans/strips are not supported for triangle meshes;
-  OBJ supports `v`/`vn`/`f` (no `vt`, materials or smoothing groups); STL
-  normals are recomputed from winding; buffers are 32-bit index, indexed-only,
-  with one tightly packed layout per VBO.
+  OBJ supports `v`/`vt`/`vn`/`f` (no `usemtl` materials or smoothing groups);
+  STL normals are recomputed from winding and its UVs default to zero; buffers
+  are 32-bit index, indexed-only, with one tightly packed layout per VBO.
 - **Window and GL** — one window per process, OpenGL 4.6 core only (no version
   fallback), mouse/scroll input is polled, and GL errors are reported through
   the debug callback rather than `glGetError` checks. All helpers are
@@ -200,8 +204,6 @@ Not implemented yet; the project is pre-1.0, so treat these as directions
 rather than promises. Any substantial work should start as a discussion in an
 issue:
 
-- **Textured scene materials** — UVs in vertices/primitives/OBJ, a per-leaf
-  texture material and scene-shader sampling, built on the existing `Texture`.
 - **API review and release** — confirm the remaining provisional defaults
   (camera bindings, sun/primitive defaults, draw modes, buffer usage), then
   settle the public API for a first stable release.
@@ -211,8 +213,8 @@ issue:
   `.clang-format` aligned with the conventions; deferred for now.
 - **Library growth** — optional buffer/geometry features (16-bit indices,
   non-indexed VAOs, custom strides), scene conveniences (visibility, grids and
-  axes, camera aspect updates) and an API review of the remaining provisional
-  defaults (camera bindings, sun/primitive defaults, draw modes, buffer usage).
+  axes, camera aspect updates), texture extras (alpha blending, sRGB formats,
+  image decoding) only when needed.
 
 ## Contributing
 
