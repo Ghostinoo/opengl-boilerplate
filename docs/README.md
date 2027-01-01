@@ -24,6 +24,10 @@ texture limitations. The scene shader does not sample textures yet.
 Runnable usage examples live in [examples/README.md](../examples/README.md)
 (build with `make examples`).
 
+Contributor guides: [CONTRIBUTING.md](../CONTRIBUTING.md) for setup, workflow
+and verification, and [conventions.md](conventions.md) for the coding and
+documentation rules.
+
 ## Quick start (scene layer)
 
 Complete minimal program (the runnable version is
