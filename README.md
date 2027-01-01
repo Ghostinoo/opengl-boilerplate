@@ -4,97 +4,207 @@
 ![C++](https://img.shields.io/badge/C%2B%2B-20-blue)
 ![OpenGL](https://img.shields.io/badge/OpenGL-4.6%2B-green)
 ![Build](https://img.shields.io/badge/build-Makefile-yellow)
+![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 
-A small, evolving OpenGL boilerplate for quickly drawing automation projects
-(e.g. robots). It bundles a custom helper library (`gh`) with math, a scene
-layer (rigid nodes, geometry leaves, primitives, lines/points, OBJ/STL
-loading, cameras and basic sun lighting) and lower-level helpers for shaders,
-buffers, textures and a RAII window.
+A small, evolving C++20 / OpenGL 4.6 boilerplate for quickly drawing automation
+and robotics projects. Your code owns the simulation state and the time step;
+the bundled `gh` helper library owns the OpenGL work: window and context, scene
+graph, primitives, mesh loading, cameras, lighting, shaders, buffers and
+textures.
 
-> **Status:** Early development. APIs and structure may change. Not ready for production use.
+> **Status:** Early development (pre-1.0). APIs and structure may still change.
+> Not ready for production use. Runtime rendering needs an OpenGL 4.6 capable
+> machine and is not covered by automated tests yet.
 
-## Overview
+## What you get
 
-This project is a rendering layer: the application computes its state and
-draws it with the helpers here. The simulation model and its time step stay in
-application code. The library provides window/context setup, GLSL shader
-loading, buffer/VAO creation, math, the scene layer and an exception hierarchy.
-The scene layer covers rigid-node transforms, procedural primitives
-(box/sphere/cylinder/plane plus lines and point clouds), one directional sun
-plus ambient light and manual/free/follow cameras. Textures are available
-through the low-level `Texture` wrapper; the scene shader does not sample
-them yet.
+- **Scene layer** — a tree of `RigidNode` frames with geometry `Leaf` objects,
+  local/world transforms, parent-child composition and lazy GL resource setup.
+- **Geometry** — procedural boxes, spheres, cylinders and planes; polylines,
+  line segments and point clouds with explicit `DrawMode`s; OBJ and STL
+  import; per-frame vertex updates through `DynamicMesh` and buffer sub-data.
+- **Cameras and input** — a manual `Camera` (`perspective`, `lookAt`), a
+  free-fly controller (WASD, Shift/Ctrl, mouse-look) and a node-follow orbit
+  controller (left-drag, scroll zoom), plus keyboard/mouse/scroll input state
+  and additive key callbacks.
+- **Rendering** — one directional sun plus ambient light, per-leaf colours,
+  depth testing, vsync on by default (switchable), GLFW error reporting and a
+  GL debug callback in non-`NDEBUG` builds. The scene shader draws lines and
+  points unlit.
+- **Low-level helpers** — RAII `managers::Window`, `Shader`/`ShaderProgram`,
+  `BaseBuffer`/`VBO`/`EBO`/`VAO`, `Uniform`, `Texture` (2D, 8-bit formats),
+  in-house math (`Vec2`/`Vec3`/`Vec4`/`Quat`/`Mat4`) and an `AppError` exception
+  hierarchy with source locations.
+- **Ready-to-read examples and docs** — a minimal and an advanced example plus
+  hand-written API documentation for every module.
+
+## How it works
+
+This is a **rendering layer, not a simulator**. You define the system
+mathematically, advance it yourself, and map the state to transforms each
+frame. The shape of the loop is:
+
+```cpp
+managers::Window window(800, 600, "Simulation", false);
+Scene scene;
+Camera camera;
+// Build nodes, leaves, meshes and cameras; set the scene lighting.
+
+while (!window.shouldClose()) {
+  // 1. Advance your simulation.
+  // 2. Map state to setPosition()/setRotation() on nodes and leaves.
+  scene.draw(camera);
+  window.update();
+}
+```
+
+The scene graph and math are CPU-only; `Scene::draw` creates its GL objects on
+first use. Declare `managers::Window` before GL objects or a `Scene` so it is
+destroyed last. See the [quick start](docs/README.md#quick-start-scene-layer)
+and [examples/simple.cpp](examples/simple.cpp) for a complete program.
 
 ## Requirements
 
-- C++20 compiler (g++ is the default toolchain)
-- OpenGL 4.6 capable GPU/drivers
-- GLFW3
-- GLAD (included in `extlib/`)
-- Make
+- Linux with GNU Make (the Makefile currently assumes a POSIX shell and Linux
+  link flags)
+- C++20 compiler — g++ is the default toolchain (`CXX=`/`CC=` overrides work)
+- OpenGL 4.6 capable GPU and drivers (core profile, GLSL 4.60)
+- GLFW 3 and OpenGL development files (for example `libglfw3-dev` and
+  `libgl-dev` on Debian/Ubuntu)
+- GLAD — vendored in `extlib/`
+- Optional: `glslangValidator` for shader validation, `clangd` plus
+  `compile_flags.txt` for editor tooling
 
-## Documentation
-
-API documentation lives in [docs/README.md](docs/README.md).
-
-## Layout
-
-| Path | Contents |
-|---|---|
-| `lib/gh/` | Helper library: scene, math, buffers, shaders, textures, window, exceptions |
-| `src/` | Main demo (`main.cpp`, inverted pendulum) |
-| `examples/` | Runnable API examples and sample assets (`make examples`) |
-| `shaders/` | GLSL shaders (`scene.*`, `textured.*`, `base.*`) |
-| `docs/` | Hand-written API documentation |
-| `extlib/` | GLAD |
-
-For a complete walkthrough see the [quick start](docs/README.md#quick-start-scene-layer)
-and the [examples](examples/README.md).
-
-## Build
+## Quick start
 
 ```bash
-make
-./bin/app
+git clone https://github.com/Ghostinoo/opengl-boilerplate.git
+cd opengl-boilerplate
+
+make            # builds bin/app (the demo)
+make examples   # builds bin/examples/simple and bin/examples/advanced
 ```
 
-Run `./bin/app` from the repository root: shaders are loaded from `shaders/`.
-
-## Examples
+Run binaries from the repository root — shaders and example assets are loaded
+by relative path:
 
 ```bash
-make examples
+./bin/app
 ./bin/examples/simple
 ./bin/examples/advanced
 ```
 
-`simple` is the minimal scene-layer program to start from; `advanced` is the
-full tour (scene graph, loaders, dynamic geometry, lines/points, camera modes
-and a textured low-level overlay). See [examples/README.md](examples/README.md)
-for controls and what each example shows. Run them from the repository root;
-both need OpenGL 4.6.
+`simple` is the minimal scene-layer program; `advanced` is the full tour. See
+[examples/README.md](examples/README.md) for controls and what each shows.
 
-## TODO
+## Examples
 
-- [x] Makefile build setup
-- [x] Window creation
-- [x] OpenGL context initialization
-- [x] Basic buffer and vertices handling
-- [x] Basic shader handling
-- [x] Math helpers (vectors, quaternions, matrices)
-- [x] Uniform handling
-- [x] Basic textures handling
-- [x] Scene layer basics (rigid nodes, primitives, sun lighting, manual camera)
-- [x] Camera controllers (free-fly, node-follow, static node-like camera)
-- [x] Window input state (keys, mouse, scroll, cursor capture)
-- [x] Dynamic geometry updates (buffer sub-data)
-- [x] OBJ and STL mesh loaders
-- [x] Line and point primitives
-- [x] Simple and advanced API examples
-- [x] RAII window, default vsync and multiple key callbacks
-- [x] GLFW error reporting and debug-build GL debug output
-- [ ] Textured materials in the scene layer
-- [ ] A lot of things
+| Example | What it shows |
+|---|---|
+| [simple.cpp](examples/simple.cpp) | Window, scene, camera, a ground plane and a sine-driven pendulum. The best file to read first. |
+| [advanced.cpp](examples/advanced.cpp) | Nested rigid nodes, OBJ/STL loading, dynamic meshes, lines/points, three camera modes and a textured low-level overlay. |
+
+Run `./bin/examples/advanced` and use `1` (free camera), `2` (follow camera) or
+`3` (manual camera); `Esc` always quits.
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [docs/README.md](docs/README.md) | API index, quick start and module pages |
+| [docs/scene.md](docs/scene.md) | Scene graph, geometry, loaders, cameras, lighting, limits |
+| [docs/managers.md](docs/managers.md) | `managers::Window`: lifecycle, input, callbacks, errors |
+| [docs/buffers.md](docs/buffers.md) | Buffers, VAOs, attribute formats and usage hints |
+| [docs/shaders.md](docs/shaders.md) | Shader and shader-program wrappers |
+| [docs/textures.md](docs/textures.md) | Low-level 2D textures |
+| [docs/uniform.md](docs/uniform.md) | Uniform setters |
+| [docs/math.md](docs/math.md) | Vectors, quaternions and matrices |
+| [docs/exceptions.md](docs/exceptions.md) | Error codes and exception classes |
+| [docs/conventions.md](docs/conventions.md) | Coding, documentation and commit conventions |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | How to set up, verify and submit a change |
+
+## Project layout
+
+| Path | Contents |
+|---|---|
+| `lib/gh/` | Helper library: public headers and implementation (`scene`, `math`, `buffers`, `shaders`, ...) |
+| `src/main.cpp` | Inverted-pendulum demo and reference usage |
+| `examples/` | Runnable examples, sample assets and [examples/README.md](examples/README.md) |
+| `shaders/` | GLSL shaders: `scene.*` (scene layer), `textured.*` (advanced overlay), `base.*` (docs examples) |
+| `docs/` | Hand-written API and project documentation |
+| `extlib/` | Vendored GLAD loader |
+| `Makefile` | Build rules (`make`, `make examples`, `make debug`, `make release`, ...) |
+
+Generated files and directories (`build/`, `bin/`, `compile_flags.txt`) are
+ignored by git.
+
+## Build targets
+
+| Command | Effect |
+|---|---|
+| `make` | Build `bin/app` and `compile_flags.txt` (`-Wall -Wextra -std=c++20`, warning-free) |
+| `make examples` | Build every `examples/*.cpp` into `bin/examples/<name>` |
+| `make run` | Build and run `./bin/app` |
+| `make debug` | Clean rebuild with `-g -O0 -DDEBUG` (debug GL context and GL debug output) |
+| `make release` | Clean rebuild with `-O2 -DNDEBUG` (no debug context / GL debug callback) |
+| `make flags` | Regenerate `compile_flags.txt` for clangd |
+| `make clean` | Remove `build/` and `bin/` |
+
+Header dependencies are tracked automatically (`-MMD -MP`), and new `.cpp`
+files under `lib/gh/` are picked up by the existing wildcard rules. See
+[CONTRIBUTING.md](CONTRIBUTING.md) for the verification checklist.
+
+## Current limitations
+
+Known gaps worth knowing before you build on the library (each module page has
+a fuller limits section):
+
+- **Textures are low-level only.** `Texture` works with custom shaders, but the
+  scene `Vertex` has no UVs and the scene shader does not sample textures yet;
+  there is no image file decoding (pass raw pixels).
+- **Scene scope** — no node/leaf removal, naming, lookup, visibility or scale;
+  no alpha blending/transparency sorting, shadows, specular lighting or
+  textured materials; lines are 1 px and points 3 px, with no grid/axes helper.
+- **Geometry** — triangle fans/strips are not supported for triangle meshes;
+  OBJ supports `v`/`vn`/`f` (no `vt`, materials or smoothing groups); STL
+  normals are recomputed from winding; buffers are 32-bit index, indexed-only,
+  with one tightly packed layout per VBO.
+- **Window and GL** — one window per process, OpenGL 4.6 core only (no version
+  fallback), mouse/scroll input is polled, and GL errors are reported through
+  the debug callback rather than `glGetError` checks. All helpers are
+  single-threaded.
+- **Tooling** — there is no automated test suite, CI pipeline or formatter
+  configuration yet; build, shader validation and runtime checks are manual.
+
+## Possible next steps
+
+Not implemented yet; the project is pre-1.0, so treat these as directions
+rather than promises. Any substantial work should start as a discussion in an
+issue:
+
+- **Textured scene materials** — UVs in vertices/primitives/OBJ, a per-leaf
+  texture material and scene-shader sampling, built on the existing `Texture`.
+- **Tests, CI and formatting** — permanent CPU unit tests for math, loaders,
+  geometry and the scene graph, shader validation, a GitHub Actions workflow,
+  and `.editorconfig`/`.gitattributes`/`.clang-format` aligned with the
+  conventions.
+- **Build portability** — `pkg-config` discovery for GLFW, debug/release build
+  hygiene and optional sanitizer targets.
+- **Library growth** — optional buffer/geometry features (16-bit indices,
+  non-indexed VAOs, custom strides), scene conveniences (visibility, grids and
+  axes, camera aspect updates) and an API review of the remaining provisional
+  defaults (camera bindings, sun/primitive defaults, draw modes, buffer usage).
+
+## Contributing
+
+Contributions are welcome — bug reports, documentation and example fixes,
+small focused improvements and well-scoped features. Start with
+[CONTRIBUTING.md](CONTRIBUTING.md) for setup, verification and the pull-request
+workflow, and read [docs/conventions.md](docs/conventions.md) for the detailed
+coding and documentation rules. For large or public-API-changing work, please
+open an issue first so we can agree on the shape of the change.
 
 ## License
-See the LICENSE file for details.
+
+This project is licensed under the GNU General Public License v3.0 — see
+[LICENSE](LICENSE). Contributions are accepted under the same license.
