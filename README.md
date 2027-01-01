@@ -1,11 +1,16 @@
 # OpenGL Boilerplate
 
-![Status](https://img.shields.io/badge/status-work%20in%20progress-orange)
-![C++](https://img.shields.io/badge/C%2B%2B-20-blue)
-![OpenGL](https://img.shields.io/badge/OpenGL-4.6%2B-green)
-![Build](https://img.shields.io/badge/build-Makefile-yellow)
-![CI](https://github.com/Ghostinoo/opengl-boilerplate/actions/workflows/ci.yml/badge.svg)
-![License](https://img.shields.io/badge/license-GPL--3.0-blue)
+![Status](https://img.shields.io/badge/status-pre--release-orange)
+[![Version](https://img.shields.io/badge/version-v0.1.0-blue)](https://github.com/Ghostinoo/opengl-boilerplate/releases)
+[![CI](https://github.com/Ghostinoo/opengl-boilerplate/actions/workflows/ci.yml/badge.svg)](https://github.com/Ghostinoo/opengl-boilerplate/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-354%20checks-brightgreen)](tests/README.md)
+[![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
+
+[![C++](https://img.shields.io/badge/C%2B%2B-20-blue)](#requirements)
+[![OpenGL](https://img.shields.io/badge/OpenGL-4.6%2B-green)](#requirements)
+[![Platform](https://img.shields.io/badge/platform-Linux-lightgrey)](#requirements)
+[![Build](https://img.shields.io/badge/build-Makefile-yellow)](#build-targets)
+[![Docs](https://img.shields.io/badge/docs-API%20%2B%20guides-blue)](docs/README.md)
 
 A small, evolving C++20 / OpenGL 4.6 boilerplate for quickly drawing automation
 and robotics projects. Your code owns the simulation state and the time step;
@@ -13,9 +18,10 @@ the bundled `gh` helper library owns the OpenGL work: window and context, scene
 graph, primitives, mesh loading, cameras, lighting, shaders, buffers and
 textures.
 
-> **Status:** Early development (pre-1.0). APIs and structure may still change.
-> Not ready for production use. Runtime rendering needs an OpenGL 4.6 capable
-> machine and is not covered by automated tests yet.
+> **Status:** Pre-release (`v0.1.0`). Early development; APIs and structure may
+> still change before 1.0. Not ready for production use. Runtime rendering
+> needs an OpenGL 4.6 capable machine and is not covered by automated tests
+> yet.
 
 ## What you get
 
@@ -167,6 +173,7 @@ shader validation with `glslangValidator`, and `python3 scripts/check_repo.py`
 Hosted runners have no OpenGL 4.6 context, so rendering and GPU smoke runs stay
 local.
 
+Preview releases use SemVer tags (`v0.x.y`); `v0.1.0` is the first preview.
 Pushing a version tag matching `v*` runs `.github/workflows/release.yml`: it
 repeats the clean build and checks and publishes a GitHub Release with a source
 archive (`opengl-boilerplate-<tag>-src.tar.gz`) and a SHA-256 checksum.
@@ -200,13 +207,11 @@ a fuller limits section):
 
 ## Possible next steps
 
-Not implemented yet; the project is pre-1.0, so treat these as directions
-rather than promises. Any substantial work should start as a discussion in an
-issue:
+The implemented defaults are documented and reviewed for `v0.1.0`; the project
+remains pre-1.0, so breaking changes are still possible. Beyond the preview,
+these are possible directions rather than promises — any substantial work
+should start as a discussion in an issue:
 
-- **API review and release** — confirm the remaining provisional defaults
-  (camera bindings, sun/primitive defaults, draw modes, buffer usage), then
-  settle the public API for a first stable release.
 - **Build portability** — `pkg-config` discovery for GLFW, debug/release build
   hygiene and optional sanitizer targets.
 - **Formatting tooling** — optional `.editorconfig`/`.gitattributes` and
