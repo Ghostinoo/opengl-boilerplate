@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           # Full history and tags: needed to verify the tag commit and to
           # generate release notes across previous releases.
